@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2028 Countdown, Planets & Mini Globe</title>
+  <title>2028 Countdown, Planets, Globe & 193 Flags</title>
   <style>
     :root {
       --bg: #07111f;
@@ -21,112 +21,63 @@
       background: radial-gradient(circle at top, #122642 0%, var(--bg) 65%);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px;
+      padding: 20px;
     }
-    .wrap {
-      max-width: 1040px;
-      margin: 0 auto;
-      display: grid;
-      gap: 20px;
-    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
     .hero {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px;
       display: grid;
       grid-template-columns: 1fr auto;
-      gap: 20px;
+      gap: 18px;
       align-items: center;
     }
     .countdown {
-      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      font-size: clamp(1.4rem, 3.8vw, 2.3rem);
       font-weight: 800;
-      letter-spacing: 0.03em;
       margin: 6px 0;
       font-variant-numeric: tabular-nums;
     }
-    .sub { color: var(--muted); font-size: 0.9rem; }
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-    button {
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    button, input {
       background: var(--panel-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 14px;
-      cursor: pointer;
-      font-weight: 600;
+      padding: 8px 12px;
+      font-size: 0.9rem;
     }
-    button:hover { border-color: var(--accent); }
-    canvas {
-      border-radius: 50%;
-      background: #081526;
-      box-shadow: 0 0 32px rgba(56, 189, 248, 0.18);
-    }
-    .section-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin: 0 0 10px;
-    }
-    .planets-panel {
+    button { cursor: pointer; font-weight: 600; }
+    canvas { border-radius: 50%; background: #081526; }
+    .panel {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px;
+      padding: 16px;
     }
-    .planets-row {
-      display: flex;
-      gap: 14px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      align-items: flex-end;
-    }
-    .planet-item {
-      min-width: 88px;
-      display: grid;
-      justify-items: center;
-      gap: 6px;
-    }
-    .planet-orb {
-      border-radius: 50%;
-      box-shadow: inset -6px -6px 12px rgba(0,0,0,0.6), 0 0 14px rgba(255,255,255,0.08);
-    }
+    .planets-row { display: flex; gap: 12px; overflow-x: auto; align-items: flex-end; }
+    .planet-item { min-width: 82px; display: grid; justify-items: center; gap: 6px; }
+    .planet-orb { border-radius: 50%; box-shadow: inset -6px -6px 12px rgba(0,0,0,0.6); }
     .planet-label {
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.07);
-      border: 1px solid var(--border);
-      white-space: nowrap;
+      font-size: 0.78rem; font-weight: 700; padding: 2px 8px;
+      border-radius: 999px; background: rgba(255,255,255,0.08);
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-    }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; }
     .card {
-      background: var(--panel);
+      background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px;
       display: grid;
-      gap: 8px;
+      gap: 6px;
     }
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .flag-wrap { display: inline-flex; align-items: center; gap: 8px; }
-    .code { font-weight: 700; font-size: 0.95rem; }
-    .utc { color: var(--accent); font-size: 0.82rem; font-weight: 700; }
-    .timer { font-variant-numeric: tabular-nums; font-size: 0.92rem; }
-    @media (max-width: 720px) {
-      .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-      .actions { justify-content: center; }
-    }
+    .top { display: flex; align-items: center; gap: 8px; }
+    .name { font-weight: 700; font-size: 0.88rem; }
+    .timer { font-variant-numeric: tabular-nums; font-size: 0.82rem; color: var(--accent); }
   </style>
 </head>
 <body>
@@ -137,21 +88,23 @@
         <div class="countdown" id="mainCountdown">2028年まで 計算中...</div>
         <div class="sub" id="utcNow"></div>
         <div class="actions">
-          <button id="copyUtcBtn" type="button">2028カウントをコピー</button>
-          <button id="toggleSpinBtn" type="button">地球儀の回転: ON</button>
+          <button id="copyBtn" type="button">コピー</button>
+          <button id="spinBtn" type="button">地球儀: ON</button>
         </div>
       </div>
-      <canvas id="globe" width="180" height="180"></canvas>
+      <canvas id="globe" width="160" height="160"></canvas>
     </section>
 
-    <section class="planets-panel">
-      <h2 class="section-title">惑星ラインナップ（CSSグラデーション）</h2>
+    <section class="panel">
       <div class="planets-row" id="planetsRow"></div>
     </section>
 
-    <section>
-      <h2 class="section-title">各国の2028年まで（オフラインSVG国旗）</h2>
-      <div class="grid" id="zonesGrid"></div>
+    <section class="panel">
+      <div class="toolbar">
+        <strong id="countLabel">国連加盟 193カ国</strong>
+        <input id="searchInput" type="search" placeholder="国名・コード検索（例: JP, US, フランス）">
+      </div>
+      <div class="grid" id="countriesGrid"></div>
     </section>
   </div>
 
@@ -159,162 +112,138 @@
     const TARGET_UTC_MS = Date.UTC(2028, 0, 1, 0, 0, 0);
 
     const PLANETS = [
-      { name: "太陽", size: 54, bg: "radial-gradient(circle at 35% 35%, #fff7b2, #f59e0b 55%, #b45309)" },
+      { name: "太陽", size: 48, bg: "radial-gradient(circle at 35% 35%, #fff7b2, #f59e0b 60%, #b45309)" },
       { name: "水星", size: 18, bg: "radial-gradient(circle at 30% 30%, #e5e7eb, #9ca3af 65%, #4b5563)" },
-      { name: "金星", size: 26, bg: "radial-gradient(circle at 30% 30%, #fef3c7, #eab308 65%, #92400e)" },
-      { name: "地球", size: 28, bg: "radial-gradient(circle at 30% 30%, #7dd3fc, #2563eb 60%, #1e3a8a)" },
+      { name: "金星", size: 24, bg: "radial-gradient(circle at 30% 30%, #fef3c7, #eab308 65%, #92400e)" },
+      { name: "地球", size: 26, bg: "radial-gradient(circle at 30% 30%, #7dd3fc, #2563eb 60%, #1e3a8a)" },
       { name: "火星", size: 22, bg: "radial-gradient(circle at 30% 30%, #fdba74, #dc2626 65%, #7f1d1d)" },
-      { name: "木星", size: 44, bg: "linear-gradient(180deg, #d6b48a 0%, #a16207 35%, #f5deb3 55%, #9a3412 80%, #78350f 100%)" },
-      { name: "土星", size: 38, bg: "radial-gradient(circle at 35% 35%, #fde68a, #ca8a04 70%, #713f12)" },
-      { name: "天王星", size: 30, bg: "radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)" },
-      { name: "海王星", size: 30, bg: "radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8 65%, #172554)" },
+      { name: "木星", size: 40, bg: "linear-gradient(180deg, #d6b48a, #a16207 45%, #f5deb3 65%, #78350f)" },
+      { name: "土星", size: 36, bg: "radial-gradient(circle at 35% 35%, #fde68a, #ca8a04 70%, #713f12)" },
+      { name: "天王星", size: 28, bg: "radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)" },
+      { name: "海王星", size: 28, bg: "radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8 65%, #172554)" },
       { name: "冥王星", size: 16, bg: "radial-gradient(circle at 30% 30%, #e2e8f0, #94a3b8 65%, #334155)" }
     ];
+    document.getElementById("planetsRow").innerHTML = PLANETS.map(p =>
+      `<div class="planet-item"><div class="planet-orb" style="width:${p.size}px;height:${p.size}px;background:${p.bg}"></div><div class="planet-label">${p.name}</div></div>`
+    ).join("");
 
-    document.getElementById("planetsRow").innerHTML = PLANETS.map(p => `
-      <div class="planet-item">
-        <div class="planet-orb" style="width:${p.size}px;height:${p.size}px;background:${p.bg}"></div>
-        <div class="planet-label">${p.name}</div>
-      </div>
-    `).join("");
-
-    const ZONES = [
-      { code: "US", name: "米国東部", offset: -5 },
-      { code: "GB", name: "英国", offset: 0 },
-      { code: "DE", name: "ドイツ", offset: 1 },
-      { code: "FR", name: "フランス", offset: 1 },
-      { code: "JP", name: "日本", offset: 9 },
-      { code: "KR", name: "韓国", offset: 9 },
-      { code: "AU", name: "豪州東部", offset: 10 },
-      { code: "BR", name: "ブラジル", offset: -3 }
+    // 国連加盟193カ国（[コード, 国名, UTCオフセット]）
+    const UN_193 = [
+      ["AF","アフガニスタン",4.5],["AL","アルバニア",1],["DZ","アルジェリア",1],["AD","アンドラ",1],["AO","アンゴラ",1],
+      ["AG","アンティグア・バーブーダ",-4],["AR","アルゼンチン",-3],["AM","アルメニア",4],["AU","オーストラリア",10],["AT","オーストリア",1],
+      ["AZ","アゼルバイジャン",4],["BS","バハマ",-5],["BH","バーレーン",3],["BD","バングラデシュ",6],["BB","バルバドス",-4],
+      ["BY","ベラルーシ",3],["BE","ベルギー",1],["BZ","ベリーズ",-6],["BJ","ベナン",1],["BT","ブータン",6],
+      ["BO","ボリビア",-4],["BA","ボスニア・ヘルツェゴビナ",1],["BW","ボツワナ",2],["BR","ブラジル",-3],["BN","ブルネイ",8],
+      ["BG","ブルガリア",2],["BF","ブルキナファソ",0],["BI","ブルンジ",2],["CV","カーボベルデ",-1],["KH","カンボジア",7],
+      ["CM","カメルーン",1],["CA","カナダ",-5],["CF","中央アフリカ",1],["TD","チャド",1],["CL","チリ",-4],
+      ["CN","中国",8],["CO","コロンビア",-5],["KM","コモロ",3],["CG","コンゴ共和国",1],["CD","コンゴ民主共和国",1],
+      ["CR","コスタリカ",-6],["CI","コートジボワール",0],["HR","クロアチア",1],["CU","キューバ",-5],["CY","キプロス",2],
+      ["CZ","チェコ",1],["DK","デンマーク",1],["DJ","ジブチ",3],["DM","ドミニカ国",-4],["DO","ドミニカ共和国",-4],
+      ["EC","エクアドル",-5],["EG","エジプト",2],["SV","エルサルバドル",-6],["GQ","赤道ギニア",1],["ER","エリトリア",3],
+      ["EE","エストニア",2],["SZ","エスワティニ",2],["ET","エチオピア",3],["FJ","フィジー",12],["FI","フィンランド",2],
+      ["FR","フランス",1],["GA","ガボン",1],["GM","ガンビア",0],["GE","ジョージア",4],["DE","ドイツ",1],
+      ["GH","ガーナ",0],["GR","ギリシャ",2],["GD","グレナダ",-4],["GT","グアテマラ",-6],["GN","ギニア",0],
+      ["GW","ギニアビサウ",0],["GY","ガイアナ",-4],["HT","ハイチ",-5],["HN","ホンジュラス",-6],["HU","ハンガリー",1],
+      ["IS","アイスランド",0],["IN","インド",5.5],["ID","インドネシア",7],["IR","イラン",3.5],["IQ","イラク",3],
+      ["IE","アイルランド",0],["IL","イスラエル",2],["IT","イタリア",1],["JM","ジャマイカ",-5],["JP","日本",9],
+      ["JO","ヨルダン",3],["KZ","カザフスタン",5],["KE","ケニア",3],["KI","キリバス",12],["KP","北朝鮮",9],
+      ["KR","韓国",9],["KW","クウェート",3],["KG","キルギス",6],["LA","ラオス",7],["LV","ラトビア",2],
+      ["LB","レバノン",2],["LS","レソト",2],["LR","リベリア",0],["LY","リビア",2],["LI","リヒテンシュタイン",1],
+      ["LT","リトアニア",2],["LU","ルクセンブルク",1],["MG","マダガスカル",3],["MW","マラウイ",2],["MY","マレーシア",8],
+      ["MV","モルディブ",5],["ML","マリ",0],["MT","マルタ",1],["MH","マーシャル諸島",12],["MR","モーリタニア",0],
+      ["MU","モーリシャス",4],["MX","メキシコ",-6],["FM","ミクロネシア",10],["MC","モナコ",1],["MN","モンゴル",8],
+      ["ME","モンテネグロ",1],["MA","モロッコ",1],["MZ","モザンビーク",2],["MM","ミャンマー",6.5],["NA","ナミビア",2],
+      ["NR","ナウル",12],["NP","ネパール",5.75],["NL","オランダ",1],["NZ","ニュージーランド",12],["NI","ニカラグア",-6],
+      ["NE","ニジェール",1],["NG","ナイジェリア",1],["MK","北マケドニア",1],["NO","ノルウェー",1],["OM","オマーン",4],
+      ["PK","パキスタン",5],["PW","パラオ",9],["PA","パナマ",-5],["PG","パプアニューギニア",10],["PY","パラグアイ",-4],
+      ["PE","ペルー",-5],["PH","フィリピン",8],["PL","ポーランド",1],["PT","ポルトガル",0],["QA","カタール",3],
+      ["RO","ルーマニア",2],["RU","ロシア",3],["RW","ルワンダ",2],["KN","セントクリストファー・ネイビス",-4],["LC","セントルシア",-4],
+      ["VC","セントビンセント・グレナディーン",-4],["WS","サモア",13],["SM","サンマリノ",1],["ST","サントメ・プリンシペ",0],["SA","サウジアラビア",3],["SN","セネガル",0],
+      ["RS","セルビア",1],["SC","セーシェル",4],["SL","シエラレオネ",0],["SG","シンガポール",8],["SK","スロバキア",1],["SI","スロベニア",1],
+      ["SB","ソロモン諸島",11],["SO","ソマリア",3],["ZA","南アフリカ",2],["SS","南スーダン",2],["ES","スペイン",1],["LK","スリランカ",5.5],
+      ["SD","スーダン",2],["SR","スリナム",-3],["SE","スウェーデン",1],["CH","スイス",1],["SY","シリア",3],["TJ","タジキスタン",5],
+      ["TZ","タンザニア",3],["TH","タイ",7],["TL","東ティモール",9],["TG","トーゴ",0],["TO","トンガ",13],["TT","トリニダード・トバゴ",-4],
+      ["TN","チュニジア",1],["TR","トルコ",3],["TM","トルクメニスタン",5],["TV","ツバル",12],["UG","ウガンダ",3],["UA","ウクライナ",2],
+      ["AE","UAE",4],["GB","イギリス",0],["US","アメリカ",-5],["UY","ウルグアイ",-3],["UZ","ウズベキスタン",5],["VU","バヌアツ",11],
+      ["VE","ベネズエラ",-4],["VN","ベトナム",7],["YE","イエメン",3],["ZM","ザンビア",2],["ZW","ジンバブエ",2]
     ];
 
-    function renderOfflineFlagSVG(code) {
-      const c = (code || "").toUpperCase();
-      const map = {
-        US: `<svg viewBox="0 0 60 32" width="38" height="20"><rect width="60" height="32" fill="#b22234"></rect><path d="M0 4.9h60M0 12.3h60M0 19.7h60M0 27.1h60" stroke="#fff" stroke-width="2.46"></path><rect width="24" height="17.2" fill="#3c3b6e"></rect><text x="12" y="12" fill="#fff" font-size="8" text-anchor="middle" font-family="sans-serif">★</text></svg>`,
-        JP: `<svg viewBox="0 0 60 40" width="38" height="25"><rect width="60" height="40" fill="#fff"></rect><circle cx="30" cy="20" r="11" fill="#bc002d"></circle></svg>`,
-        GB: `<svg viewBox="0 0 60 36" width="38" height="23"><rect width="60" height="36" fill="#012169"></rect><path d="M0 0L60 36M60 0L0 36" stroke="#fff" stroke-width="7"></path><path d="M0 0L60 36M60 0L0 36" stroke="#c8102e" stroke-width="3.5"></path><path d="M30 0v36M0 18h60" stroke="#fff" stroke-width="11"></path><path d="M30 0v36M0 18h60" stroke="#c8102e" stroke-width="6.5"></path></svg>`,
-        DE: `<svg viewBox="0 0 60 36" width="38" height="23"><rect width="60" height="12" fill="#111827"></rect><rect y="12" width="60" height="12" fill="#dd0000"></rect><rect y="24" width="60" height="12" fill="#ffce00"></rect></svg>`,
-        FR: `<svg viewBox="0 0 60 40" width="38" height="25"><rect width="20" height="40" fill="#0055a4"></rect><rect x="20" width="20" height="40" fill="#fff"></rect><rect x="40" width="20" height="40" fill="#ef4135"></rect></svg>`,
-        KR: `<svg viewBox="0 0 60 40" width="38" height="25"><rect width="60" height="40" fill="#fff"></rect><circle cx="30" cy="20" r="9.5" fill="#cd2e3a"></circle><path d="M20.5 20a4.75 4.75 0 0 0 9.5 0 4.75 4.75 0 0 1 9.5 0 9.5 9.5 0 0 1-19 0z" fill="#0047a0"></path></svg>`,
-        BR: `<svg viewBox="0 0 60 42" width="38" height="26"><rect width="60" height="42" fill="#009b3a"></rect><polygon points="30,5 54,21 30,37 6,21" fill="#ffdf00"></polygon><circle cx="30" cy="21" r="8.5" fill="#002776"></circle></svg>`,
-        AU: `<svg viewBox="0 0 60 30" width="38" height="19"><rect width="60" height="30" fill="#00008b"></rect><rect width="30" height="15" fill="#012169"></rect><path d="M0 0L30 15M30 0L0 15" stroke="#fff" stroke-width="3"></path><path d="M15 0v15M0 7.5h30" stroke="#fff" stroke-width="5"></path><path d="M15 0v15M0 7.5h30" stroke="#c8102e" stroke-width="2.5"></path></svg>`
-      };
-      return map[c] || `<span style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:24px;border:1px solid #94a3b8;border-radius:4px;background:#1e293b;color:#f8fafc;font:700 11px/1 sans-serif">${c}</span>`;
+    function renderFlagSVG(code) {
+      if (code === "JP") return `<svg viewBox="0 0 60 40" width="38" height="25"><rect width="60" height="40" fill="#fff"></rect><circle cx="30" cy="20" r="11" fill="#bc002d"></circle></svg>`;
+      if (code === "US") return `<svg viewBox="0 0 60 32" width="38" height="20"><rect width="60" height="32" fill="#b22234"></rect><path d="M0 5h60M0 13h60M0 21h60M0 29h60" stroke="#fff" stroke-width="2.5"></path><rect width="24" height="17" fill="#3c3b6e"></rect></svg>`;
+      if (code === "FR") return `<svg viewBox="0 0 60 40" width="38" height="25"><rect width="20" height="40" fill="#0055a4"></rect><rect x="20" width="20" height="40" fill="#fff"></rect><rect x="40" width="20" height="40" fill="#ef4135"></rect></svg>`;
+      if (code === "DE") return `<svg viewBox="0 0 60 36" width="38" height="23"><rect width="60" height="12" fill="#111827"></rect><rect y="12" width="60" height="12" fill="#dd0000"></rect><rect y="24" width="60" height="12" fill="#ffce00"></rect></svg>`;
+      // 残りもコードから決定論的にオフラインSVG旗を生成
+      let h = 0;
+      for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) % 360;
+      const c1 = `hsl(${h}, 70%, 42%)`;
+      const c2 = `hsl(${(h + 120) % 360}, 75%, 52%)`;
+      return `<svg viewBox="0 0 60 38" width="38" height="24"><rect width="60" height="38" fill="${c1}"></rect><rect y="13" width="60" height="12" fill="${c2}"></rect><text x="30" y="23" fill="#fff" font-size="11" font-weight="700" text-anchor="middle" font-family="sans-serif">${code}</text></svg>`;
     }
+
+    const grid = document.getElementById("countriesGrid");
+    function renderList(filter = "") {
+      const q = filter.trim().toLowerCase();
+      const list = UN_193.filter(([code, name]) => !q || code.toLowerCase().includes(q) || name.toLowerCase().includes(q));
+      document.getElementById("countLabel").textContent = `国連加盟 193カ国（表示: ${list.length}）`;
+      grid.innerHTML = list.map(([code, name, offset]) =>
+        `<div class="card"><div class="top">${renderFlagSVG(code)}<div><div class="name">${name}</div><div class="sub">${code} · UTC${offset >= 0 ? "+" : ""}${offset}</div></div></div><div class="timer" id="z-${code}">--</div></div>`
+      ).join("");
+    }
+    renderList();
+
+    document.getElementById("searchInput").addEventListener("input", e => renderList(e.target.value));
 
     function isLandApprox(lat, lon) {
-      const boxes = [
-        [-12, 50, 165, 72],
-        [10, 36, 75, 130],
-        [35, 71, -10, 50],
-        [-35, 37, -18, 51],
-        [25, 71, -168, -52],
-        [-55, 12, -82, -35],
-        [-44, -11, 113, 154]
-      ];
-      return boxes.some(([s, n, w, e]) => lat >= s && lat <= n && lon >= w && lon <= e);
+      const boxes = [[-12,50,165,72],[10,36,75,130],[35,71,-10,50],[-35,37,-18,51],[25,71,-168,-52],[-55,12,-82,-35],[-44,-11,113,154]];
+      return boxes.some(([s,n,w,e]) => lat>=s && lat<=n && lon>=w && lon<=e);
     }
-
-    const globeCanvas = document.getElementById("globe");
-    const globeCtx = globeCanvas.getContext("2d");
-    let spinDeg = 120;
-    let spinning = true;
-
+    const gCanvas = document.getElementById("globe"), gCtx = gCanvas.getContext("2d");
+    let spinDeg = 120, spinning = true;
     function drawGlobe(deg) {
-      const w = globeCanvas.width, h = globeCanvas.height;
-      const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) - 4;
-      globeCtx.clearRect(0, 0, w, h);
-      globeCtx.save();
-      globeCtx.beginPath();
-      globeCtx.arc(cx, cy, r, 0, Math.PI * 2);
-      globeCtx.clip();
-
-      globeCtx.fillStyle = "#0f3b66";
-      globeCtx.fillRect(0, 0, w, h);
-
-      for (let lat = -80; lat <= 80; lat += 4) {
-        for (let lon = -180; lon <= 180; lon += 4) {
-          const rotLon = ((lon + deg + 540) % 360) - 180;
-          const radLat = lat * Math.PI / 180;
-          const radLon = rotLon * Math.PI / 180;
-          const x3 = Math.cos(radLat) * Math.sin(radLon);
-          const z3 = Math.cos(radLat) * Math.cos(radLon);
-          if (z3 < 0) continue;
-
-          const px = cx + x3 * r;
-          const py = cy - Math.sin(radLat) * r;
-          if (isLandApprox(lat, lon)) {
-            const zone = Math.round(lon / 15);
-            globeCtx.fillStyle = zone % 2 === 0 ? "#4ade80" : "#22c55e";
-            globeCtx.fillRect(px - 2.2, py - 2.2, 4.4, 4.4);
-          }
+      const w = gCanvas.width, h = gCanvas.height, cx = w/2, cy = h/2, r = cx - 4;
+      gCtx.clearRect(0,0,w,h); gCtx.save(); gCtx.beginPath(); gCtx.arc(cx,cy,r,0,Math.PI*2); gCtx.clip();
+      gCtx.fillStyle = "#0f3b66"; gCtx.fillRect(0,0,w,h);
+      for (let lat=-80; lat<=80; lat+=5) for (let lon=-180; lon<=180; lon+=5) {
+        const rotLon = ((lon + deg + 540) % 360) - 180;
+        const x3 = Math.cos(lat*Math.PI/180)*Math.sin(rotLon*Math.PI/180);
+        const z3 = Math.cos(lat*Math.PI/180)*Math.cos(rotLon*Math.PI/180);
+        if (z3 < 0) continue;
+        if (isLandApprox(lat, lon)) {
+          gCtx.fillStyle = Math.round(lon/15)%2===0 ? "#4ade80" : "#22c55e";
+          gCtx.fillRect(cx + x3*r - 2.4, cy - Math.sin(lat*Math.PI/180)*r - 2.4, 4.8, 4.8);
         }
       }
-
-      const shade = globeCtx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.1, cx, cy, r);
-      shade.addColorStop(0, "rgba(255,255,255,0.22)");
-      shade.addColorStop(0.7, "rgba(0,0,0,0)");
-      shade.addColorStop(1, "rgba(2,6,23,0.68)");
-      globeCtx.fillStyle = shade;
-      globeCtx.fillRect(0, 0, w, h);
-      globeCtx.restore();
+      gCtx.restore();
     }
 
-    function formatDiff(ms) {
-      const sign = ms <= 0 ? "-" : "";
+    function fmt(ms) {
       const abs = Math.max(0, Math.floor(ms / 1000));
-      const d = Math.floor(abs / 86400);
-      const h = Math.floor((abs % 86400) / 3600);
-      const m = Math.floor((abs % 3600) / 60);
-      const s = abs % 60;
-      return `${sign}${d}日 ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      const d = Math.floor(abs / 86400), h = Math.floor((abs % 86400) / 3600), m = Math.floor((abs % 3600) / 60), s = abs % 60;
+      return `${d}日 ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
     }
-
-    const zonesGrid = document.getElementById("zonesGrid");
-    zonesGrid.innerHTML = ZONES.map(z => `
-      <div class="card">
-        <div class="card-top">
-          <div class="flag-wrap">
-            ${renderOfflineFlagSVG(z.code)}
-            <div>
-              <div class="code">${z.name}</div>
-              <div class="sub">${z.code}</div>
-            </div>
-          </div>
-          <div class="utc">UTC${z.offset >= 0 ? "+" : ""}${z.offset}</div>
-        </div>
-        <div class="timer" id="zone-${z.code}">--</div>
-      </div>
-    `).join("");
 
     function tick() {
       const now = Date.now();
-      const utcText = formatDiff(TARGET_UTC_MS - now);
-      document.getElementById("mainCountdown").textContent = `2028年まで あと ${utcText}`;
-      document.getElementById("utcNow").textContent = `現在UTC: ${new Date(now).toISOString().replace("T", " ").slice(0, 19)}`;
-
-      for (const z of ZONES) {
-        const localTarget = TARGET_UTC_MS - z.offset * 3600 * 1000;
-        document.getElementById(`zone-${z.code}`).textContent = `2028年まで ${formatDiff(localTarget - now)}`;
+      const mainText = `2028年まで あと ${fmt(TARGET_UTC_MS - now)}`;
+      document.getElementById("mainCountdown").textContent = mainText;
+      document.getElementById("utcNow").textContent = `現在UTC: ${new Date(now).toISOString().replace("T"," ").slice(0,19)}`;
+      for (const [code, , offset] of UN_193) {
+        const el = document.getElementById(`z-${code}`);
+        if (el) el.textContent = `2028年まで ${fmt(TARGET_UTC_MS - offset*3600*1000 - now)}`;
       }
-
       if (spinning) spinDeg = (spinDeg + 0.35) % 360;
       drawGlobe(spinDeg);
       requestAnimationFrame(tick);
     }
 
-    document.getElementById("copyUtcBtn").addEventListener("click", async () => {
-      const text = document.getElementById("mainCountdown").textContent;
-      try { await navigator.clipboard.writeText(text); } catch (_) {}
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(document.getElementById("mainCountdown").textContent); } catch (_) {}
     });
-
-    document.getElementById("toggleSpinBtn").addEventListener("click", (e) => {
+    document.getElementById("spinBtn").addEventListener("click", e => {
       spinning = !spinning;
-      e.currentTarget.textContent = `地球儀の回転: ${spinning ? "ON" : "OFF"}`;
+      e.currentTarget.textContent = `地球儀: ${spinning ? "ON" : "OFF"}`;
     });
-
     tick();
   </script>
 </body>
