@@ -54,7 +54,7 @@
       align-items: center;
     }
     button, a.btn { cursor: pointer; font-weight: 600; }
-    button:hover, a.btn:hover { border-color: var(--accent); }
+    button:hover, a.btn:hover, button.active { border-color: var(--accent); color: var(--accent); }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -91,12 +91,53 @@
       align-items: center;
       gap: 5px;
       background: rgba(5, 11, 22, 0.45);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 999px;
       padding: 2px 8px 2px 3px;
       font-size: 0.78rem;
+      font-weight: 500;
+    }
+    .flag-chip.multi {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.12);
     }
     .flag-img { width: 22px; height: 15px; object-fit: cover; border-radius: 3px; background: #1e293b; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .modal-title { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; font-weight: 800; margin: 0; }
+    .modal-flag { width: 44px; height: 30px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); }
+    .tz-list { display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
+    .tz-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.88rem;
+    }
     @media (max-width: 720px) {
       .hero { justify-items: center; text-align: center; }
       .actions { justify-content: center; }
@@ -132,10 +173,25 @@
     <section class="panel">
       <div class="toolbar">
         <strong id="countLabel">UTCグループ一覧</strong>
-        <input id="searchInput" type="search" placeholder="国名・コード・UTC検索（例: JP, +14, キリバス）">
+        <input id="searchInput" type="search" placeholder="国名・コード・UTC検索（例: JP, +13, キリバス）">
+        <button id="multiOnlyBtn" type="button">複数TZ国のみ: OFF</button>
       </div>
       <div class="grid" id="groupsGrid"></div>
     </section>
+  </div>
+
+  <div class="modal-backdrop" id="countryModal" role="dialog" aria-modal="true" aria-labelledby="modalCountryName">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title" id="modalCountryName">
+          <img class="modal-flag" id="modalFlag" alt="">
+          <span id="modalTitleText"></span>
+        </h3>
+        <button id="closeModalBtn" type="button">閉じる</button>
+      </div>
+      <div class="sub" id="modalMeta"></div>
+      <div class="tz-list" id="modalTzList"></div>
+    </div>
   </div>
 
   <script>
@@ -236,7 +292,6 @@
       }
     }
 
-    // [コード, 国名, UTCオフセット配列]（複数タイムゾーンを持つ国は配列で複数指定）
     const UN_193 = [
       ["AF","アフガニスタン",[4.5]],["AL","アルバニア",[1]],["DZ","アルジェリア",[1]],["AD","アンドラ",[1]],["AO","アンゴラ",[1]],
       ["AG","アンティグア・バーブーダ",[-4]],["AR","アルゼンチン",[-3]],["AM","アルメニア",[4]],["AU","オーストラリア",[8, 9.5, 10]],["AT","オーストリア",[1]],
@@ -278,6 +333,8 @@
       ["ZW","ジンバブエ",[2]]
     ];
 
+    const COUNTRY_MAP = new Map(UN_193.map(([code, name, offsets]) => [code, { code, name, offsets }]));
+
     function offsetKey(offset) {
       return String(offset).replace("-", "m").replace(".", "_");
     }
@@ -307,15 +364,57 @@
 
     const ALL_GROUPS = groupByUtc(UN_193);
     const groupsGrid = document.getElementById("groupsGrid");
+    let multiOnly = false;
+    let activeCountryCode = null;
+
+    const modalEl = document.getElementById("countryModal");
+    const modalFlagEl = document.getElementById("modalFlag");
+    const modalTitleEl = document.getElementById("modalTitleText");
+    const modalMetaEl = document.getElementById("modalMeta");
+    const modalTzListEl = document.getElementById("modalTzList");
+
+    function renderModalTimers(now) {
+      if (!activeCountryCode) return;
+      const item = COUNTRY_MAP.get(activeCountryCode);
+      if (!item) return;
+      const rows = modalTzListEl.querySelectorAll("[data-offset]");
+      for (const row of rows) {
+        const offset = Number(row.dataset.offset);
+        const timerEl = row.querySelector(".timer");
+        if (timerEl) timerEl.textContent = `2028年まで ${fmt(TARGET_UTC_MS - offset * 3600 * 1000 - now)}`;
+      }
+    }
+
+    function openCountryModal(code) {
+      const item = COUNTRY_MAP.get(code);
+      if (!item) return;
+      activeCountryCode = code;
+      modalFlagEl.src = `https://flagcdn.com/w80/${code.toLowerCase()}.png`;
+      modalFlagEl.alt = item.name;
+      modalTitleEl.textContent = `${item.name} (${code})`;
+      modalMetaEl.textContent = `所属タイムゾーン: ${item.offsets.length}件（${item.offsets.map(formatOffset).join(", ")}）`;
+      modalTzListEl.innerHTML = item.offsets.map(offset =>
+        `<div class="tz-row" data-offset="${offset}"><strong>${formatOffset(offset)}</strong><span class="timer">--</span></div>`
+      ).join("");
+      renderModalTimers(Date.now());
+      modalEl.classList.add("open");
+    }
+
+    function closeCountryModal() {
+      activeCountryCode = null;
+      modalEl.classList.remove("open");
+    }
 
     function renderGroups(filter = "") {
       const q = filter.trim().toLowerCase();
       const filtered = ALL_GROUPS
         .map(([offset, countries]) => {
           const utcStr = formatOffset(offset).toLowerCase();
-          const matched = !q || utcStr.includes(q)
-            ? countries
-            : countries.filter(([code, name]) => code.toLowerCase().includes(q) || name.toLowerCase().includes(q));
+          const matched = countries.filter(([code, name, offsets]) => {
+            if (multiOnly && offsets.length <= 1) return false;
+            if (!q || utcStr.includes(q)) return true;
+            return code.toLowerCase().includes(q) || name.toLowerCase().includes(q);
+          });
           return [offset, matched];
         })
         .filter(([, matched]) => matched.length > 0);
@@ -326,15 +425,36 @@
       groupsGrid.innerHTML = filtered.map(([offset, countries]) => {
         const key = offsetKey(offset);
         const chips = countries.map(([code, name, offsets]) => {
-          const multiNote = offsets.length > 1 ? ` (${offsets.length}TZ)` : "";
-          return `<span class="flag-chip" title="${name}: ${offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy">${name}${multiNote}</span>`;
+          const isMulti = offsets.length > 1;
+          const multiNote = isMulti ? ` (${offsets.length}TZ)` : "";
+          return `<button type="button" class="flag-chip${isMulti ? " multi" : ""}" data-code="${code}" title="${name}: ${offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy">${name}${multiNote}</button>`;
         }).join("");
         return `<div class="card" data-offset="${offset}"><div class="group-head"><span class="utc-label">${formatOffset(offset)}</span><span class="sub">${countries.length}カ国</span></div><div class="timer" id="g-${key}">--</div><div class="flags">${chips}</div></div>`;
       }).join("");
       updateTimers();
     }
 
+    groupsGrid.addEventListener("click", e => {
+      const chip = e.target.closest(".flag-chip[data-code]");
+      if (!chip) return;
+      openCountryModal(chip.dataset.code);
+    });
+
+    document.getElementById("closeModalBtn").addEventListener("click", closeCountryModal);
+    modalEl.addEventListener("click", e => {
+      if (e.target === modalEl) closeCountryModal();
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeCountryModal();
+    });
+
     document.getElementById("searchInput").addEventListener("input", e => renderGroups(e.target.value));
+    document.getElementById("multiOnlyBtn").addEventListener("click", e => {
+      multiOnly = !multiOnly;
+      e.currentTarget.textContent = `複数TZ国のみ: ${multiOnly ? "ON" : "OFF"}`;
+      e.currentTarget.classList.toggle("active", multiOnly);
+      renderGroups(document.getElementById("searchInput").value);
+    });
 
     function fmt(ms) {
       const abs = Math.max(0, Math.floor(ms / 1000));
@@ -350,6 +470,7 @@
         const el = document.getElementById(`g-${offsetKey(offset)}`);
         if (el) el.textContent = `2028年まで ${fmt(TARGET_UTC_MS - offset * 3600 * 1000 - now)}`;
       }
+      renderModalTimers(now);
     }
 
     function animate() {
