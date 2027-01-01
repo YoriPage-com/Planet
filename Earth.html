@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>自作3D地球儀（球面ポリゴン＋UTC帯＋リアル雲・湖＋国旗ボタン） - Earth.html</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #0d1b33 0%, #03050a 100%);
+    color: #e3f2fd;
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    transition: background 0.35s ease;
+  }
+  body.night-mode {
+    background: radial-gradient(circle at center, #070d1a 0%, #010205 100%);
+  }
+  canvas {
+    display: block;
+    cursor: grab;
+  }
+  canvas.hovering-country {
+    cursor: pointer;
+  }
+  canvas:active {
+    cursor: grabbing;
+  }
+  .hud {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    background: rgba(6, 11, 24, 0.88);
+    border: 1px solid rgba(129, 212, 250, 0.35);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.6;
+    backdrop-filter: blur(6px);
+    z-index: 10;
+    max-width: 375px;
+  }
+  .hud-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: #81d4fa;
+    margin-bottom: 4px;
+  }
+  .hud-sub {
+    color: #b0bec5;
+    font-size: 11px;
+  }
+  .status-badge {
+    margin-top: 4px;
+    font-size: 11px;
+    color: #ffd54f;
+  }
+  .utc-box {
+    margin-top: 6px;
+    padding: 5px 8px;
+    background: rgba(13, 27, 51, 0.8);
+    border: 1px solid rgba(79, 195, 247, 0.25);
+    border-radius: 6px;
+    font-size: 11px;
+    color: #80deea;
+  }
+  .legend {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(129, 212, 250, 0.2);
+    font-size: 10.5px;
+    color: #cfd8dc;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .controls {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  button {
+    background: #15263d;
+    border: 1px solid #4fc3f7;
+    color: #fff;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  button:hover {
+    background: #1e3a5f;
+  }
+  button.mode-btn-night {
+    background: #281d45;
+    border-color: #ffd54f;
+    color: #ffe082;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(255, 213, 79, 0.22);
+  }
+
+  /* 国旗ボタン（国が選択・表示されたときに国名ボタンの上に国旗を載せる） */
+  .country-flag-btn {
+    position: fixed;
+    right: 18px;
+    bottom: 248px;
+    display: none;
+    align-items: center;
+    gap: 8px;
+    background: rgba(12, 24, 46, 0.95);
+    border: 1px solid rgba(129, 212, 250, 0.6);
+    border-radius: 10px;
+    padding: 6px 12px;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: bold;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(8px);
+    z-index: 16;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.15s, border-color 0.15s;
+  }
+  .country-flag-btn.visible {
+    display: inline-flex;
+  }
+  .country-flag-btn:hover {
+    background: #1c3a66;
+    border-color: #b3e5fc;
+    transform: translateY(-2px);
+  }
+  .country-flag-btn img {
+    width: 28px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .detail-card {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    width: 340px;
+    background: rgba(7, 14, 29, 0.94);
+    border: 1px solid rgba(129, 212, 250, 0.45);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(8px);
+    z-index: 15;
+    display: none;
+  }
+  .detail-card.visible {
+    display: block;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #ffffff;
+    line-height: 1.3;
+  }
+  .card-code {
+    font-size: 11px;
+    color: #81d4fa;
+    margin-top: 2px;
+  }
+  .close-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #cfd8dc;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 12px;
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .close-btn:hover {
+    background: rgba(255, 82, 82, 0.25);
+    color: #fff;
+  }
+  .card-info-grid {
+    background: rgba(21, 38, 61, 0.75);
+    border: 1px solid rgba(79, 195, 247, 0.25);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #e1f5fe;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .utc-live-row {
+    color: #ffd54f;
+    font-weight: bold;
+    font-size: 12.5px;
+  }
+  .card-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wiki-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-decoration: none;
+    background: #132944;
+    border: 1px solid rgba(79, 195, 247, 0.45);
+    color: #e3f2fd;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .wiki-link:hover {
+    background: #1d3f69;
+    border-color: #80d8ff;
+  }
+  .wiki-link span.arrow {
+    color: #81d4fa;
+    font-weight: bold;
+  }
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: rgba(5, 12, 26, 0.94);
+    border: 1px solid #80d8ff;
+    color: #ffffff;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    transform: translate(12px, -12px);
+    z-index: 20;
+    display: none;
+    white-space: nowrap;
+  }
+  .tooltip span.sub {
+    display: block;
+    font-size: 10.5px;
+    font-weight: normal;
+    color: #81d4fa;
+    margin-top: 2px;
+  }
+  body.night-sky-mode {
+    background: radial-gradient(circle at center, #060b19 0%, #010207 65%, #000000 100%);
+  }
+  button.sky-btn-active {
+    background: #1a2854;
+    border-color: #90caf9;
+    color: #e3f2fd;
+    box-shadow: 0 0 10px rgba(100, 181, 246, 0.3);
+  }
+  .all-utc-panel {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    width: 375px;
+    max-height: 290px;
+    background: rgba(6, 12, 26, 0.93);
+    border: 1px solid rgba(129, 212, 250, 0.42);
+    border-radius: 10px;
+    padding: 10px 12px;
+    z-index: 14;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+  .all-utc-panel.visible {
+    display: flex;
+  }
+  .all-utc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: bold;
+    color: #81d4fa;
+  }
+  .all-utc-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .utc-chip-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(18, 36, 62, 0.85);
+    border: 1px solid rgba(79, 195, 247, 0.28);
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+  .utc-chip-btn:hover {
+    background: rgba(34, 68, 112, 0.95);
+    border-color: #80d8ff;
+  }
+  .utc-chip-top {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-weight: bold;
+    color: #ffd54f;
+  }
+  .utc-chip-time {
+    color: #e1f5fe;
+    font-family: monospace;
+    font-size: 10px;
+  }
+  .utc-chip-place {
+    color: #b0bec5;
+    font-size: 9.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div id="hudTitle" class="hud-title">🌍 自作3D地球儀（昼モード・Earth.html）</div>
+    <div id="targetInfo">選択地点：地球全体</div>
+    <div id="globalUtcClock" class="utc-box">🕒 UTC±0:00 読込中...</div>
+    <div id="dataStatus" class="status-badge">TopoJSON国境・湖データを読み込み中...</div>
+    <div class="hud-sub">国をクリックで詳細＆現地UTC表示 / ドラッグ回転 / ホイールズーム</div>
+    <div id="legendBox" class="legend">
+      <div class="legend-item"><span class="swatch" style="background:#f8fbff;"></span>寒帯・氷床</div>
+      <div class="legend-item"><span class="swatch" style="background:#e0b96a;"></span>乾燥帯</div>
+      <div class="legend-item"><span class="swatch" style="background:#4caf50;"></span>温帯・冷帯</div>
+      <div class="legend-item"><span class="swatch" style="background:#2e7d32;"></span>熱帯雨林</div>
+      <div class="legend-item"><span class="swatch" style="background:#29b6f6;"></span>湖（球面ポリゴン）</div>
+      <div class="legend-item"><span class="swatch" style="background:rgba(255,255,255,0.88);"></span>雲（球面ポリゴン）</div>
+    </div>
+    <div class="controls">
+      <button id="toggleNightSkyBtn" type="button">🌌 夜空モード：OFF</button>
+      <button id="toggleAllUtcPanelBtn" type="button">🌐 全UTC一覧</button>
+      <button id="toggleSpinBtn" type="button">自動回転：ON</button>
+      <button id="toggleUtcZoneBtn" type="button">UTC帯：ON</button>
+      <button id="toggleCloudsBtn" type="button">雲：ON</button>
+      <button id="toggleLakesBtn" type="button">湖：ON</button>
+      <button id="toggleBorderBtn" type="button">国境線：ON</button>
+      <button id="toggleGeoBtn" type="button">気候・山脈：ON</button>
+      <button id="focusTargetBtn" type="button">選択国へ戻す</button>
+    </div>
+  </div>
+
+  <!-- 国ボタンの上に載せる旗ボタン -->
+  <button id="countryFlagBtn" class="country-flag-btn" type="button" title="選択中の国へフォーカス">
+    <img id="countryFlagImg" src="" alt="国旗">
+    <span id="countryFlagBtnLabel">国旗ボタン</span>
+  </button>
+
+    <div id="allUtcPanel" class="all-utc-panel" aria-live="polite">
+    <div class="all-utc-header">
+      <span>🌐 全UTCタイムゾーン（UTC-12:00 〜 UTC+14:00・全38種）</span>
+      <button id="closeAllUtcBtn" class="close-btn" type="button" title="閉じる">✕</button>
+    </div>
+    <div id="allUtcGrid" class="all-utc-grid"></div>
+  </div>
+
+  <div id="detailCard" class="detail-card" aria-live="polite">
+    <div class="card-header">
+      <div>
+        <div id="cardTitle" class="card-title">国名</div>
+        <div id="cardCode" class="card-code">コード：---</div>
+      </div>
+      <button id="closeCardBtn" class="close-btn" title="閉じる">✕</button>
+    </div>
+    <div class="card-info-grid">
+      <div id="cardCoords">中心座標：緯度 0.0° / 経度 0.0°</div>
+      <div id="cardUtcInfo" class="utc-live-row">🕒 現地標準時：計算中...</div>
+    </div>
+    <div class="card-links">
+      <a id="wikiOverviewLink" class="wiki-link" href="#" target="_blank" rel="noopener noreferrer">
+        <span>📖 Wikipedia（概要・ニュース）</span>
+        <span class="arrow">↗</span>
+      </a>
+      <a id="wikiGeographyLink" class="wiki-link" href="#" target="_blank" rel="noopener noreferrer">
+        <span>🗺️ Wikipedia（地理・観光）</span>
+        <span class="arrow">↗</span>
+      </a>
+    </div>
+  </div>
+
+  <div id="countryTooltip" class="tooltip"></div>
+  <canvas id="globeCanvas"></canvas>
+
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script>
+    const canvas = document.getElementById('globeCanvas');
+    const ctx = canvas.getContext('2d');
+    const hudTitleEl = document.getElementById('hudTitle');
+    const legendBoxEl = document.getElementById('legendBox');
+    const targetInfoEl = document.getElementById('targetInfo');
+    const globalUtcClockEl = document.getElementById('globalUtcClock');
+    const dataStatusEl = document.getElementById('dataStatus');
+    const toggleSpinBtn = document.getElementById('toggleSpinBtn');
+    const toggleUtcZoneBtn = document.getElementById('toggleUtcZoneBtn');
+    const toggleCloudsBtn = document.getElementById('toggleCloudsBtn');
+    const toggleLakesBtn = document.getElementById('toggleLakesBtn');
+    const toggleBorderBtn = document.getElementById('toggleBorderBtn');
+    const toggleGeoBtn = document.getElementById('toggleGeoBtn');
+    const focusTargetBtn = document.getElementById('focusTargetBtn');
+    const tooltipEl = document.getElementById('countryTooltip');
+    const countryFlagBtnEl = document.getElementById('countryFlagBtn');
+    const countryFlagImgEl = document.getElementById('countryFlagImg');
+    const countryFlagBtnLabelEl = document.getElementById('countryFlagBtnLabel');
+    const detailCardEl = document.getElementById('detailCard');
+    const cardTitleEl = document.getElementById('cardTitle');
+    const cardCodeEl = document.getElementById('cardCode');
+    const cardCoordsEl = document.getElementById('cardCoords');
+    const cardUtcInfoEl = document.getElementById('cardUtcInfo');
+    const wikiOverviewLinkEl = document.getElementById('wikiOverviewLink');
+    const wikiGeographyLinkEl = document.getElementById('wikiGeographyLink');
+    const closeCardBtn = document.getElementById('closeCardBtn');
+
+    const AUTO_SPIN_TILT_RAD = (23 * Math.PI) / 180;
+    const params = new URLSearchParams(location.search);
+    let selectedName = params.get('country') || '';
+    let selectedEnName = params.get('en') || '';
+    let selectedCode = params.get('code') || '';
+    let hasCoords = params.get('lat') !== null && params.get('lon') !== null;
+    let targetLat = hasCoords ? parseFloat(params.get('lat')) : 23.0;
+    let targetLon = hasCoords ? parseFloat(params.get('lon')) : 10.0;
+
+    const isNightMode = false;
+    const showCityLights = false;
+
+    const UTC_ZONE_COLORS_DAY = [
+      'rgba(255, 112, 67, 0.22)',   'rgba(255, 167, 38, 0.22)',   'rgba(255, 202, 40, 0.22)',
+      'rgba(212, 225, 87, 0.22)',   'rgba(156, 204, 101, 0.22)',  'rgba(102, 187, 106, 0.22)',
+      'rgba(38, 166, 154, 0.22)',   'rgba(38, 198, 218, 0.22)',   'rgba(41, 182, 246, 0.22)',
+      'rgba(66, 165, 245, 0.22)',   'rgba(92, 107, 192, 0.22)',   'rgba(126, 87, 194, 0.22)',
+      'rgba(255, 255, 255, 0.24)',  'rgba(171, 71, 188, 0.22)',   'rgba(236, 64, 122, 0.22)',
+      'rgba(239, 83, 80, 0.22)',    'rgba(255, 138, 101, 0.22)',  'rgba(255, 183, 77, 0.22)',
+      'rgba(255, 213, 79, 0.22)',   'rgba(220, 231, 117, 0.22)',  'rgba(174, 213, 129, 0.22)',
+      'rgba(129, 199, 132, 0.22)',  'rgba(77, 182, 172, 0.22)',   'rgba(79, 195, 247, 0.22)'
+    ];
+
+    const UTC_ZONE_COLORS_NIGHT = [
+      'rgba(255, 112, 67, 0.13)', 'rgba(255, 167, 38, 0.13)', 'rgba(255, 202, 40, 0.13)',
+      'rgba(212, 225, 87, 0.13)', 'rgba(156, 204, 101, 0.13)', 'rgba(102, 187, 106, 0.13)',
+      'rgba(38, 166, 154, 0.13)', 'rgba(38, 198, 218, 0.13)', 'rgba(41, 182, 246, 0.13)',
+      'rgba(66, 165, 245, 0.13)', 'rgba(92, 107, 192, 0.13)', 'rgba(126, 87, 194, 0.13)',
+      'rgba(200, 230, 255, 0.15)', 'rgba(171, 71, 188, 0.13)', 'rgba(236, 64, 122, 0.13)',
+      'rgba(239, 83, 80, 0.13)', 'rgba(255, 138, 101, 0.13)', 'rgba(255, 183, 77, 0.13)',
+      'rgba(255, 213, 79, 0.13)', 'rgba(220, 231, 117, 0.13)', 'rgba(174, 213, 129, 0.13)',
+      'rgba(129, 199, 132, 0.13)', 'rgba(77, 182, 172, 0.13)', 'rgba(79, 195, 247, 0.13)'
+    ];
+
+    const MAJOR_CITY_LIGHTS = [
+      [35.68, 139.76, 1.0], [34.69, 135.50, 0.9], [35.18, 136.91, 0.8], [43.06, 141.35, 0.7],
+      [37.57, 126.98, 0.95], [35.18, 129.08, 0.75], [25.03, 121.57, 0.85], [22.32, 114.17, 0.95],
+      [31.23, 121.47, 1.0], [39.90, 116.41, 0.95], [23.13, 113.26, 0.85], [13.76, 100.50, 0.85],
+      [1.35, 103.82, 0.9], [28.61, 77.21, 0.9], [19.08, 72.88, 0.9], [12.97, 77.59, 0.8],
+      [25.20, 55.27, 0.85], [41.01, 28.98, 0.85], [55.75, 37.62, 0.9], [59.93, 30.32, 0.75],
+      [51.51, -0.13, 0.95], [48.86, 2.35, 0.95], [52.52, 13.40, 0.85], [41.90, 12.50, 0.85],
+      [40.42, -3.70, 0.85], [52.37, 4.90, 0.8], [50.08, 14.44, 0.7], [47.50, 19.04, 0.7],
+      [30.04, 31.24, 0.85], [-26.20, 28.05, 0.8], [6.52, 3.38, 0.8], [-1.29, 36.82, 0.7],
+      [40.71, -74.01, 1.0], [41.88, -87.63, 0.9], [34.05, -118.24, 0.95], [37.77, -122.42, 0.85],
+      [29.76, -95.37, 0.85], [25.76, -80.19, 0.85], [38.91, -77.04, 0.8], [43.65, -79.38, 0.85],
+      [45.50, -73.57, 0.8], [49.28, -123.12, 0.75], [19.43, -99.13, 0.9], [-23.55, -46.63, 0.95],
+      [-22.91, -43.17, 0.85], [-34.60, -58.38, 0.9], [-12.05, -77.04, 0.75], [-33.87, 151.21, 0.85],
+      [-37.81, 144.96, 0.8], [-36.85, 174.76, 0.7]
+    ];
+
+    const NUMERIC_TO_ALPHA2 = {
+      '004':'af','008':'al','010':'aq','012':'dz','024':'ao','028':'ag','031':'az','032':'ar',
+      '036':'au','040':'at','044':'bs','048':'bh','050':'bd','051':'am','052':'bb','056':'be',
+      '064':'bt','068':'bo','070':'ba','072':'bw','076':'br','084':'bz','090':'sb','096':'bn',
+      '100':'bg','104':'mm','108':'bi','112':'by','116':'kh','120':'cm','124':'ca','132':'cv',
+      '140':'cf','144':'lk','148':'td','152':'cl','156':'cn','158':'tw','170':'co','174':'km',
+      '178':'cg','180':'cd','188':'cr','191':'hr','192':'cu','196':'cy','203':'cz','204':'bj',
+      '208':'dk','212':'dm','214':'do','218':'ec','222':'sv','226':'gq','231':'et','232':'er',
+      '233':'ee','242':'fj','246':'fi','250':'fr','262':'dj','266':'ga','268':'ge','270':'gm',
+      '275':'ps','276':'de','288':'gh','296':'ki','300':'gr','304':'gl','308':'gd','320':'gt',
+      '324':'gn','328':'gy','332':'ht','340':'hn','348':'hu','352':'is','356':'in','360':'id',
+      '364':'ir','368':'iq','372':'ie','376':'il','380':'it','384':'ci','388':'jm','392':'jp',
+      '398':'kz','400':'jo','404':'ke','408':'kp','410':'kr','414':'kw','417':'kg','418':'la',
+      '422':'lb','426':'ls','428':'lv','430':'lr','434':'ly','438':'li','440':'lt','442':'lu',
+      '450':'mg','454':'mw','458':'my','462':'mv','466':'ml','470':'mt','478':'mr','480':'mu',
+      '484':'mx','492':'mc','496':'mn','498':'md','499':'me','504':'ma','508':'mz','512':'om',
+      '516':'na','520':'nr','524':'np','528':'nl','540':'nc','548':'vu','554':'nz','558':'ni',
+      '562':'ne','566':'ng','578':'no','583':'fm','584':'mh','585':'pw','586':'pk','591':'pa',
+      '598':'pg','600':'py','604':'pe','608':'ph','616':'pl','620':'pt','624':'gw','626':'tl',
+      '630':'pr','634':'qa','642':'ro','643':'ru','646':'rw','659':'kn','662':'lc','670':'vc',
+      '674':'sm','678':'st','682':'sa','686':'sn','688':'rs','690':'sc','694':'sl','702':'sg',
+      '703':'sk','704':'vn','705':'si','706':'so','710':'za','716':'zw','724':'es','728':'ss',
+      '729':'sd','732':'eh','740':'sr','748':'sz','752':'se','756':'ch','760':'sy','762':'tj',
+      '764':'th','768':'tg','776':'to','780':'tt','784':'ae','788':'tn','792':'tr','795':'tm',
+      '798':'tv','800':'ug','804':'ua','807':'mk','818':'eg','826':'gb','834':'tz','840':'us',
+      '854':'bf','858':'uy','860':'uz','862':'ve','882':'ws','887':'ye','894':'zm'
+    };
+
+    const NAME_TO_ALPHA2 = {
+      'united states of america': 'us', 'united states': 'us', 'russia': 'ru',
+      'south korea': 'kr', 'korea': 'kr', 'north korea': 'kp', 'japan': 'jp',
+      'china': 'cn', 'taiwan': 'tw', 'united kingdom': 'gb', 'france': 'fr',
+      'germany': 'de', 'italy': 'it', 'spain': 'es', 'canada': 'ca',
+      'australia': 'au', 'brazil': 'br', 'india': 'in', 'denmark': 'dk',
+      'greenland': 'gl', 'antarctica': 'aq', 'vietnam': 'vn', 'thailand': 'th',
+      'indonesia': 'id', 'philippines': 'ph', 'egypt': 'eg', 'south africa': 'za',
+      'turkey': 'tr', 'saudi arabia': 'sa', 'ukraine': 'ua', 'poland': 'pl',
+      'sweden': 'se', 'norway': 'no', 'finland': 'fi', 'mexico': 'mx',
+      'argentina': 'ar', 'chile': 'cl', 'peru': 'pe', 'colombia': 'co'
+    };
+
+    function resolveAlpha2(codeOrId, nameStr = '') {
+      const clean = String(codeOrId || '').trim();
+      if (/^[a-zA-Z]{2}$/.test(clean)) return clean.toLowerCase();
+      const padded = clean.padStart(3, '0');
+      if (NUMERIC_TO_ALPHA2[padded]) return NUMERIC_TO_ALPHA2[padded];
+      const lower = String(nameStr || '').toLowerCase().trim();
+      return NAME_TO_ALPHA2[lower] || '';
+    }
+
+    function getFlagUrl(alpha2) {
+      return alpha2 ? `https://flagcdn.com/w80/${alpha2.toLowerCase()}.png` : '';
+    }
+
+    function updateFlagButton(name, alpha2) {
+      const flagUrl = getFlagUrl(alpha2);
+      if (name && flagUrl) {
+        countryFlagImgEl.src = flagUrl;
+        countryFlagBtnLabelEl.textContent = `${name} の国旗`;
+        countryFlagBtnEl.classList.add('visible');
+      } else {
+        countryFlagBtnEl.classList.remove('visible');
+      }
+    }
+
+    countryFlagBtnEl.addEventListener('click', () => {
+      if (hasCoords) {
+        focusOnLatLon(targetLat, targetLon);
+        detailCardEl.classList.add('visible');
+      }
+    });
+
+    const SPECIAL_UTC_OFFSETS = {
+      'jp': 9, 'kr': 9, 'kp': 9, 'cn': 8, 'tw': 8, 'hk': 8, 'sg': 8, 'my': 8, 'ph': 8,
+      'in': 5.5, 'lk': 5.5, 'np': 5.75, 'mm': 6.5, 'ir': 3.5, 'af': 4.5,
+      'gb': 0, 'ie': 0, 'pt': 0, 'is': 0,
+      'fr': 1, 'de': 1, 'it': 1, 'es': 1, 'nl': 1, 'be': 1, 'ch': 1, 'at': 1, 'pl': 1, 'se': 1, 'no': 1, 'dk': 1,
+      'gr': 2, 'fi': 2, 'ua': 2, 'ro': 2, 'eg': 2, 'za': 2, 'il': 2,
+      'tr': 3, 'sa': 3, 'iq': 3, 'ke': 3,
+      'ae': 4, 'om': 4, 'th': 7, 'vn': 7, 'id': 7,
+      'nz': 12, 'fj': 12, 'ki': 14
+    };
+
+    function estimateUtcOffset(lon, alpha2 = '') {
+      const a2 = (alpha2 || '').toLowerCase();
+      if (SPECIAL_UTC_OFFSETS[a2] !== undefined) return SPECIAL_UTC_OFFSETS[a2];
+      return Math.round(lon / 15);
+    }
+
+    function formatUtcOffsetLabel(offsetHours) {
+      if (offsetHours === 0) return 'UTC±0:00';
+      const sign = offsetHours > 0 ? '+' : '-';
+      const abs = Math.abs(offsetHours);
+      const h = Math.floor(abs);
+      const m = Math.round((abs - h) * 60);
+      return `UTC${sign}${h}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatLocalTimeFromOffset(offsetHours) {
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const localDate = new Date(utcMs + offsetHours * 3600000);
+      const mm = localDate.getMonth() + 1;
+      const dd = localDate.getDate();
+      const hh = String(localDate.getHours()).padStart(2, '0');
+      const min = String(localDate.getMinutes()).padStart(2, '0');
+      const ss = String(localDate.getSeconds()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${min}:${ss}`;
+    }
+
+    const LINKED_TERRITORIES = {
+      '208': ['208', '304'],
+      'denmark': ['208', '304']
+    };
+
+    function getHighlightedIdsForCountry(country) {
+      if (!country) return new Set();
+      const id = String(country.id || '');
+      const lowerName = String(country.name || '').toLowerCase();
+      if (LINKED_TERRITORIES[id]) return new Set(LINKED_TERRITORIES[id]);
+      if (lowerName === 'denmark') return new Set(LINKED_TERRITORIES['denmark']);
+      return new Set(id ? [id] : [country.name]);
+    }
+
+    function isCountryInSet(country, idSet) {
+      if (!country || !idSet || idSet.size === 0) return false;
+      if (country.id && idSet.has(String(country.id))) return true;
+      return idSet.has(country.name);
+    }
+
+    function buildWikiUrls(name) {
+      const isJapanese = /[^ - ]/.test(name);
+      const encoded = encodeURIComponent(name.replace(/\s+/g, '_'));
+      if (isJapanese) {
+        return {
+          overview: `https://ja.wikipedia.org/wiki/${encoded}`,
+          geography: `https://ja.wikipedia.org/wiki/${encoded}#地理`
+        };
+      }
+      return {
+        overview: `https://en.wikipedia.org/wiki/${encoded}`,
+        geography: `https://en.wikipedia.org/wiki/Geography_of_${encoded}`
+      };
+    }
+
+    let currentCardAlpha2 = '';
+
+    function showDetailCard(name, code, lat, lon, extraNote = '', enFallback = '') {
+      if (!name) return;
+      cardTitleEl.textContent = name;
+      const alpha2 = resolveAlpha2(code, enFallback || name);
+      currentCardAlpha2 = alpha2;
+      updateFlagButton(name, alpha2);
+
+      const displayCode = alpha2 ? alpha2.toUpperCase() : (code || '---');
+      cardCodeEl.textContent = `コード：${displayCode}${extraNote ? ` ・ ${extraNote}` : ''}`;
+      cardCoordsEl.textContent = `中心座標：緯度 ${lat.toFixed(2)}° / 経度 ${lon.toFixed(2)}°`;
+
+      const offset = estimateUtcOffset(lon, alpha2);
+      cardUtcInfoEl.textContent = `🕒 ${formatUtcOffsetLabel(offset)}（現地 ${formatLocalTimeFromOffset(offset)}）`;
+
+      const urls = buildWikiUrls(name);
+      wikiOverviewLinkEl.href = urls.overview;
+      wikiGeographyLinkEl.href = urls.geography;
+      detailCardEl.classList.add('visible');
+    }
+
+    function hideDetailCard() {
+      detailCardEl.classList.remove('visible');
+    }
+    closeCardBtn.addEventListener('click', hideDetailCard);
+
+    function applyDayNightThemeUI() {
+      hudTitleEl.textContent = '🌍 自作3D地球儀（Earth.html）';
+      legendBoxEl.innerHTML = `
+        <div class="legend-item"><span class="swatch" style="background:#f8fbff;"></span>寒帯・氷床</div>
+        <div class="legend-item"><span class="swatch" style="background:#e0b96a;"></span>乾燥帯</div>
+        <div class="legend-item"><span class="swatch" style="background:#4caf50;"></span>温帯・冷帯</div>
+        <div class="legend-item"><span class="swatch" style="background:#2e7d32;"></span>熱帯雨林</div>
+        <div class="legend-item"><span class="swatch" style="background:#29b6f6;"></span>湖（球面ポリゴン）</div>
+        <div class="legend-item"><span class="swatch" style="background:rgba(255,255,255,0.88);"></span>雲（球面ポリゴン）</div>
+      `;
+    }
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    let radius = Math.min(width, height) * 0.35;
+    let autoSpin = !hasCoords;
+    let rotX = autoSpin ? AUTO_SPIN_TILT_RAD : (targetLat * Math.PI) / 180;
+    let rotY = (-targetLon * Math.PI) / 180;
+    let aimRotX = null;
+    let aimRotY = null;
+    let showUtcZones = true;
+    let showClouds = true;
+    let showLakes = true;
+    let showBorders = true;
+    let showClimateAndMountains = true;
+    let dragging = false;
+    let dragMoved = false;
+    let lastX = 0;
+    let lastY = 0;
+    let countryPolygons = [];
+    let geoBorderLines = [];
+    let realLakePolygons = [];
+    let hoveredCountry = null;
+    let selectedCountry = null;
+    let cloudDriftAngle = 0;
+
+
+    const ALL_UTC_ZONES = [
+      { offset: -12, label: 'UTC-12:00', lat: 0, lon: -180, places: 'ベーカー島・ハウランド島' },
+      { offset: -11, label: 'UTC-11:00', lat: -14.3, lon: -170.7, places: 'アメリカ領サモア・ニウエ' },
+      { offset: -10, label: 'UTC-10:00', lat: 21.3, lon: -157.8, places: 'ハワイ・タヒチ・クック諸島' },
+      { offset: -9.5, label: 'UTC-9:30', lat: -9.8, lon: -139.0, places: 'マルキーズ諸島（仏領ポリネシア）' },
+      { offset: -9, label: 'UTC-9:00', lat: 61.2, lon: -149.9, places: 'アラスカ・ガンビア諸島' },
+      { offset: -8, label: 'UTC-8:00', lat: 37.8, lon: -122.4, places: '米西海岸・バンクーバー・ピトケアン' },
+      { offset: -7, label: 'UTC-7:00', lat: 39.7, lon: -105.0, places: 'デンバー・フェニックス・カルガリー' },
+      { offset: -6, label: 'UTC-6:00', lat: 19.4, lon: -99.1, places: 'メキシコシティ・シカゴ・中米' },
+      { offset: -5, label: 'UTC-5:00', lat: 40.7, lon: -74.0, places: 'NY・トロント・リマ・ボゴタ' },
+      { offset: -4, label: 'UTC-4:00', lat: -33.4, lon: -70.6, places: 'サンティアゴ・カラカス・大西洋岸' },
+      { offset: -3.5, label: 'UTC-3:30', lat: 47.6, lon: -52.7, places: 'ニューファンドランド島（カナダ）' },
+      { offset: -3, label: 'UTC-3:00', lat: -34.6, lon: -58.4, places: 'ブエノスアイレス・サンパウロ' },
+      { offset: -2, label: 'UTC-2:00', lat: -3.8, lon: -32.4, places: 'フェルナンド・デ・ノローニャ・南ジョージア' },
+      { offset: -1, label: 'UTC-1:00', lat: 37.7, lon: -25.7, places: 'アゾレス諸島・カーボベルデ' },
+      { offset: 0, label: 'UTC±0:00', lat: 51.5, lon: -0.1, places: 'ロンドン・リスボン・レイキャビク・西アフリカ' },
+      { offset: 1, label: 'UTC+1:00', lat: 48.9, lon: 2.3, places: 'パリ・ベルリン・ローマ・マドリード・ラゴス' },
+      { offset: 2, label: 'UTC+2:00', lat: 37.9, lon: 23.7, places: 'アテネ・カイロ・ヨハネスブルグ・ヘルシンキ' },
+      { offset: 3, label: 'UTC+3:00', lat: 55.8, lon: 37.6, places: 'モスクワ・イスタンブール・リヤド・ナイロビ' },
+      { offset: 3.5, label: 'UTC+3:30', lat: 35.7, lon: 51.4, places: 'テヘラン（イラン標準時）' },
+      { offset: 4, label: 'UTC+4:00', lat: 25.2, lon: 55.3, places: 'ドバイ・アブダビ・バクー・トビリシ' },
+      { offset: 4.5, label: 'UTC+4:30', lat: 34.5, lon: 69.2, places: 'カブール（アフガニスタン）' },
+      { offset: 5, label: 'UTC+5:00', lat: 24.9, lon: 67.0, places: 'カラチ・タシケント・エカテリンブルグ' },
+      { offset: 5.5, label: 'UTC+5:30', lat: 28.6, lon: 77.2, places: 'ニューデリー・ムンバイ・コロンボ' },
+      { offset: 5.75, label: 'UTC+5:45', lat: 27.7, lon: 85.3, places: 'カトマンズ（ネパール標準時）' },
+      { offset: 6, label: 'UTC+6:00', lat: 23.8, lon: 90.4, places: 'ダッカ・アルマトイ・オムスク' },
+      { offset: 6.5, label: 'UTC+6:30', lat: 16.8, lon: 96.2, places: 'ヤンゴン（ミャンマー）・ココス諸島' },
+      { offset: 7, label: 'UTC+7:00', lat: 13.8, lon: 100.5, places: 'バンコク・ジャカルタ・ハノイ・クラスノヤルスク' },
+      { offset: 8, label: 'UTC+8:00', lat: 39.9, lon: 116.4, places: '北京・上海・台北・香港・シンガポール・パース' },
+      { offset: 8.75, label: 'UTC+8:45', lat: -31.7, lon: 128.9, places: 'ユークラ（西オーストラリア南東部）' },
+      { offset: 9, label: 'UTC+9:00', lat: 35.7, lon: 139.8, places: '東京・ソウル・ヤクーツク・パラオ' },
+      { offset: 9.5, label: 'UTC+9:30', lat: -34.9, lon: 138.6, places: 'アデレード・ダーウィン（豪州中部）' },
+      { offset: 10, label: 'UTC+10:00', lat: -33.9, lon: 151.2, places: 'シドニー・ブリスベン・ポートモレスビー・ウラジオストク' },
+      { offset: 10.5, label: 'UTC+10:30', lat: -31.5, lon: 159.1, places: 'ロード・ハウ島（豪州）' },
+      { offset: 11, label: 'UTC+11:00', lat: -17.7, lon: 168.3, places: 'ヌメア・ポートビラ・ソロモン・マガダン' },
+      { offset: 12, label: 'UTC+12:00', lat: -36.8, lon: 174.8, places: 'オークランド・フィジー・アナディル・マーシャル諸島' },
+      { offset: 12.75, label: 'UTC+12:45', lat: -44.0, lon: -176.5, places: 'チャタム諸島（ニュージーランド）' },
+      { offset: 13, label: 'UTC+13:00', lat: -21.1, lon: -175.2, places: 'ヌクアロファ（トンガ）・サモア・フェニックス諸島' },
+      { offset: 14, label: 'UTC+14:00', lat: 1.9, lon: -157.4, places: 'キリスィマスィ島（ライン諸島・キリバス）' }
+    ];
+
+    const COUNTRY_UTC_RANGES = {
+      'ru': 'UTC+2:00〜UTC+12:00（11時間帯）',
+      'us': 'UTC-10:00〜UTC-5:00（本土4帯＋アラスカ・ハワイ）',
+      'ca': 'UTC-8:00〜UTC-3:30（6時間帯・30分帯含む）',
+      'au': 'UTC+8:00〜UTC+10:30（30分・45分帯含む）',
+      'br': 'UTC-5:00〜UTC-2:00（4時間帯）',
+      'id': 'UTC+7:00〜UTC+9:00（3時間帯）',
+      'in': 'UTC+5:30（単一標準時）',
+      'np': 'UTC+5:45（単一標準時）',
+      'ir': 'UTC+3:30（単一標準時）',
+      'af': 'UTC+4:30（単一標準時）',
+      'mm': 'UTC+6:30（単一標準時）'
+    };
+
+    const toggleNightSkyBtn = document.getElementById('toggleNightSkyBtn');
+    const toggleAllUtcPanelBtn = document.getElementById('toggleAllUtcPanelBtn');
+    const allUtcPanelEl = document.getElementById('allUtcPanel');
+    const closeAllUtcBtn = document.getElementById('closeAllUtcBtn');
+    const allUtcGridEl = document.getElementById('allUtcGrid');
+
+    let isNightSkyMode = false;
+
+    function applyNightSkyUI() {
+      document.body.classList.toggle('night-sky-mode', isNightSkyMode);
+      if (isNightSkyMode) {
+        toggleNightSkyBtn.textContent = '🌌 夜空モード：ON';
+        toggleNightSkyBtn.classList.add('sky-btn-active');
+        hudTitleEl.textContent = '🌌 自作3D地球儀（夜空モード・Earth.html）';
+      } else {
+        toggleNightSkyBtn.textContent = '🌌 夜空モード：OFF';
+        toggleNightSkyBtn.classList.remove('sky-btn-active');
+        hudTitleEl.textContent = '🌍 自作3D地球儀（Earth.html）';
+      }
+    }
+
+    toggleNightSkyBtn.addEventListener('click', () => {
+      isNightSkyMode = !isNightSkyMode;
+      applyNightSkyUI();
+    });
+
+    function renderAllUtcGrid() {
+      if (!allUtcGridEl) return;
+      allUtcGridEl.innerHTML = ALL_UTC_ZONES.map((z, idx) => `
+        <button type="button" class="utc-chip-btn" data-utc-idx="${idx}" title="${z.places}へ移動">
+          <div class="utc-chip-top">
+            <span>${z.label}</span>
+            <span class="utc-chip-time" id="utcLive_${idx}">${formatLocalTimeFromOffset(z.offset)}</span>
+          </div>
+          <div class="utc-chip-place">${z.places}</div>
+        </button>
+      `).join('');
+
+      allUtcGridEl.querySelectorAll('.utc-chip-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-utc-idx'));
+          const zone = ALL_UTC_ZONES[idx];
+          if (!zone) return;
+          selectedName = `${zone.label}（${zone.places}）`;
+          selectedEnName = zone.label;
+          selectedCode = '';
+          targetLat = zone.lat;
+          targetLon = zone.lon;
+          hasCoords = true;
+          updateTargetHud(zone.label);
+          showDetailCard(selectedName, '', zone.lat, zone.lon, `全UTC対応 ${zone.label}`, zone.label);
+          focusOnLatLon(zone.lat, zone.lon);
+        });
+      });
+    }
+
+    toggleAllUtcPanelBtn.addEventListener('click', () => {
+      const nextVisible = !allUtcPanelEl.classList.contains('visible');
+      allUtcPanelEl.classList.toggle('visible', nextVisible);
+      if (nextVisible && allUtcGridEl.children.length === 0) {
+        renderAllUtcGrid();
+      }
+    });
+
+    closeAllUtcBtn.addEventListener('click', () => {
+      allUtcPanelEl.classList.remove('visible');
+    });
+
+    function updateLiveClocks() {
+      const centerLon = ((-rotY * 180) / Math.PI) % 360;
+      const normLon = centerLon > 180 ? centerLon - 360 : (centerLon < -180 ? centerLon + 360 : centerLon);
+      const viewOffset = Math.round(normLon / 15);
+      globalUtcClockEl.textContent = `🕒 UTC±0: ${formatLocalTimeFromOffset(0)} ｜ 中央(${formatUtcOffsetLabel(viewOffset)}): ${formatLocalTimeFromOffset(viewOffset)}`;
+
+      if (detailCardEl.classList.contains('visible') && hasCoords) {
+        const offset = estimateUtcOffset(targetLon, currentCardAlpha2);
+        const rangeNote = COUNTRY_UTC_RANGES[currentCardAlpha2] ? ` ｜ 範囲: ${COUNTRY_UTC_RANGES[currentCardAlpha2]}` : '';
+        cardUtcInfoEl.textContent = `🕒 ${formatUtcOffsetLabel(offset)}（現地 ${formatLocalTimeFromOffset(offset)}）${rangeNote}`;
+      }
+
+      if (allUtcPanelEl && allUtcPanelEl.classList.contains('visible')) {
+        ALL_UTC_ZONES.forEach((z, idx) => {
+          const el = document.getElementById(`utcLive_${idx}`);
+          if (el) el.textContent = formatLocalTimeFromOffset(z.offset);
+        });
+      }
+    }
+    setInterval(updateLiveClocks, 1000);
+
+    function updateTargetHud(extraNote = '') {
+      if (hasCoords && selectedName) {
+        const alpha2 = resolveAlpha2(selectedCode, selectedEnName || selectedName);
+        const offset = estimateUtcOffset(targetLon, alpha2);
+        const utcStr = formatUtcOffsetLabel(offset);
+        const codePart = alpha2 ? `${alpha2.toUpperCase()} / ` : (selectedCode ? `${selectedCode} / ` : '');
+        const notePart = extraNote ? ` [${extraNote}]` : '';
+        targetInfoEl.textContent = `選択地点：${selectedName}（${codePart}${utcStr}）${notePart}`;
+      } else if (hasCoords) {
+        targetInfoEl.textContent = `選択地点：緯度 ${targetLat.toFixed(1)}°, 経度 ${targetLon.toFixed(1)}°`;
+      } else {
+        targetInfoEl.textContent = '選択地点：地球全体（国をクリックして選択）';
+      }
+    }
+    updateTargetHud();
+
+    if (hasCoords && selectedName) {
+      const isDk = selectedCode === '208' || selectedCode.toUpperCase() === 'DK' || selectedName.toLowerCase() === 'denmark';
+      showDetailCard(selectedName, selectedCode, targetLat, targetLon, isDk ? 'グリーンランドも連動選択中' : '', selectedEnName);
+    }
+
+    const stars = Array.from({ length: 200 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.4 + 0.3,
+      a: Math.random() * 0.78 + 0.22
+    }));
+
+    function latLonTo3D(latDeg, lonDeg) {
+      const lat = (latDeg * Math.PI) / 180;
+      const lon = (lonDeg * Math.PI) / 180;
+      let x = Math.cos(lat) * Math.sin(lon);
+      let y = Math.sin(lat);
+      let z = Math.cos(lat) * Math.cos(lon);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const y1 = y * cosX - z * sinX;
+      const z1 = y * sinX + z * cosX;
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const x2 = x * cosY + z1 * sinY;
+      const z2 = -x * sinY + z1 * cosY;
+      return { x: x2, y: y1, z: z2 };
+    }
+
+
+
+    function splitRingAtAntimeridian(ring) {
+      if (!ring || ring.length < 2) return ring ? [ring] : [];
+      const segments = [];
+      let current = [ring[0]];
+      for (let i = 1; i < ring.length; i++) {
+        const [prevLat, prevLon] = ring[i - 1];
+        const [currLat, currLon] = ring[i];
+        const dLon = currLon - prevLon;
+        if (Math.abs(dLon) > 180) {
+          const wrappedCurrLon = dLon > 180 ? currLon - 360 : currLon + 360;
+          const boundaryLon = dLon > 180 ? -180 : 180;
+          const oppositeBoundaryLon = dLon > 180 ? 180 : -180;
+          const denom = wrappedCurrLon - prevLon;
+          const t = Math.abs(denom) > 1e-9 ? Math.max(0, Math.min(1, (boundaryLon - prevLon) / denom)) : 0.5;
+          const interLat = prevLat + (currLat - prevLat) * t;
+          current.push([interLat, boundaryLon]);
+          if (current.length >= 2) segments.push(current);
+          current = [[interLat, oppositeBoundaryLon], [currLat, currLon]];
+        } else {
+          current.push([currLat, currLon]);
+        }
+      }
+      if (current.length >= 2) segments.push(current);
+      return segments;
+    }
+
+    function renderSphericalPolygon(cx, cy, ringLatLon, options = {}) {
+      const {
+        minFrontZ = -0.1,
+        requireFrontPoints = 3,
+        fillStyle = 'rgba(255,255,255,0.3)',
+        strokeStyle = null,
+        lineWidth = 1,
+        closePath = true,
+        isRussia = false
+      } = options;
+
+      const projected = ringLatLon.map(([lat, lon]) => latLonTo3D(lat, lon));
+      const frontCount = projected.filter((p) => p.z > minFrontZ).length;
+      if (frontCount < requireFrontPoints) return null;
+
+      ctx.beginPath();
+      let moved = false;
+      let prevLon = null;
+      let prevP = null;
+      for (let i = 0; i < ringLatLon.length; i++) {
+        const lon = ringLatLon[i][1];
+        const p = projected[i];
+        if (prevLon !== null && Math.abs(lon - prevLon) > 120) {
+          if (!isRussia) {
+            moved = false;
+          } else if (prevP) {
+            // ロシアの場合は ±180° をまたぐ極東の連続性を保つため、
+            // 3D球面上の内積（角度差）が大きい飛びや裏側回り込みだけ切る
+            const dot = prevP.x * p.x + prevP.y * p.y + prevP.z * p.z;
+            if (dot < 0.85) moved = false;
+          }
+        }
+        prevLon = lon;
+        prevP = p;
+        const sx = cx + p.x * radius;
+        const sy = cy - p.y * radius;
+        if (!moved) {
+          ctx.moveTo(sx, sy);
+          moved = true;
+        } else {
+          ctx.lineTo(sx, sy);
+        }
+      }
+      if (closePath) ctx.closePath();
+
+      if (fillStyle) {
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+      }
+      if (strokeStyle && lineWidth > 0) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+      return projected.reduce((acc, p) => acc + p.z, 0) / projected.length;
+    }
+    function buildSphericalCloudRings(centerLat, centerLon, baseLatR, baseLonR, seed = 1, lobes = 6) {
+      const rings = [];
+      for (let i = 0; i < lobes; i++) {
+        const angle = (i / lobes) * Math.PI * 2 + seed * 0.8;
+        const dist = i === 0 ? 0 : (0.3 + ((Math.sin(seed * 11.3 + i * 4.7) + 1) * 0.35));
+        const dLat = Math.sin(angle) * baseLatR * dist * 0.7;
+        const cosLat = Math.max(0.25, Math.cos(((centerLat + dLat) * Math.PI) / 180));
+        const dLon = (Math.cos(angle) * baseLonR * dist * 0.85) / cosLat;
+        const rScale = i === 0 ? 1.0 : (0.45 + ((Math.cos(seed * 7.9 + i * 3.9) + 1) * 0.25));
+
+        const pts = [];
+        const segs = 24;
+        for (let s = 0; s < segs; s++) {
+          const t = (s / segs) * Math.PI * 2;
+          const wave = 1.0 + 0.12 * Math.sin(t * 3 + seed + i) + 0.07 * Math.cos(t * 4 - seed * 1.7 + i);
+          const pLat = centerLat + dLat + Math.sin(t) * baseLatR * rScale * wave;
+          const pCos = Math.max(0.25, Math.cos((pLat * Math.PI) / 180));
+          const pLon = centerLon + dLon + (Math.cos(t) * baseLonR * rScale * wave) / pCos;
+          pts.push([pLat, pLon]);
+        }
+        rings.push({ pts, baseAlpha: i === 0 ? (isNightMode ? 0.22 : 0.34) : (isNightMode ? 0.14 : 0.22) });
+      }
+      return rings;
+    }
+
+    const CLOUD_SYSTEMS = [
+      { lat: 4, lon: -165, latR: 5.0, lonR: 18, speed: 0.015, seed: 1.1, lobes: 7 },
+      { lat: 6, lon: -115, latR: 5.5, lonR: 16, speed: 0.014, seed: 2.3, lobes: 7 },
+      { lat: 2, lon: -45,  latR: 5.0, lonR: 20, speed: 0.016, seed: 3.7, lobes: 8 },
+      { lat: -2, lon: 15,   latR: 6.0, lonR: 15, speed: 0.013, seed: 4.2, lobes: 7 },
+      { lat: 5, lon: 78,   latR: 5.5, lonR: 21, speed: 0.017, seed: 5.5, lobes: 8 },
+      { lat: -3, lon: 135,  latR: 5.5, lonR: 17, speed: 0.015, seed: 6.8, lobes: 7 },
+      { lat: 38, lon: 145,  latR: 7.0, lonR: 19, speed: 0.022, seed: 7.1, lobes: 8 },
+      { lat: 46, lon: -160, latR: 7.5, lonR: 22, speed: 0.024, seed: 8.4, lobes: 8 },
+      { lat: 43, lon: -95,  latR: 6.5, lonR: 18, speed: 0.020, seed: 9.2, lobes: 7 },
+      { lat: 50, lon: -35,  latR: 7.5, lonR: 23, speed: 0.025, seed: 10.6, lobes: 8 },
+      { lat: 55, lon: 25,   latR: 6.0, lonR: 17, speed: 0.019, seed: 11.3, lobes: 7 },
+      { lat: 58, lon: 95,   latR: 6.5, lonR: 20, speed: 0.018, seed: 12.7, lobes: 7 },
+      { lat: -41, lon: -135, latR: 6.5, lonR: 24, speed: 0.026, seed: 13.1, lobes: 8 },
+      { lat: -46, lon: -55,  latR: 7.0, lonR: 22, speed: 0.025, seed: 14.5, lobes: 8 },
+      { lat: -44, lon: 30,   latR: 6.5, lonR: 25, speed: 0.027, seed: 15.8, lobes: 8 },
+      { lat: -40, lon: 125,  latR: 6.5, lonR: 21, speed: 0.024, seed: 16.2, lobes: 7 },
+      { lat: 73, lon: -50,  latR: 5.5, lonR: 18, speed: 0.011, seed: 17.4, lobes: 7 },
+      { lat: -68, lon: 80,  latR: 5.5, lonR: 20, speed: 0.012, seed: 18.9, lobes: 7 }
+    ];
+
+    const FALLBACK_REAL_LAKES = [
+      { name: 'カスピ海', center: [41.8, 50.8], pts: [[46.9,47.5],[47.1,51.5],[45.5,53.8],[42.5,52.8],[39.8,53.5],[37.3,53.9],[36.7,50.5],[38.8,48.9],[41.5,48.6],[44.2,47.2]] },
+      { name: 'スペリオル湖', center: [47.7, -87.5], pts: [[46.5,-92.1],[48.0,-89.5],[48.8,-87.6],[47.9,-85.0],[46.6,-84.6],[46.8,-87.5],[47.3,-89.8]] },
+      { name: 'ミシガン・ヒューロン湖', center: [44.5, -84.5], pts: [[45.8,-86.8],[46.0,-84.7],[45.3,-82.2],[43.2,-82.3],[43.5,-84.3],[45.5,-85.5],[42.1,-87.5],[44.8,-87.6]] },
+      { name: 'ビクトリア湖', center: [-1.1, 32.9], pts: [[0.3,32.5],[0.2,33.9],[-1.0,34.1],[-2.5,33.0],[-2.3,31.6],[-0.9,31.7]] },
+      { name: 'バイカル湖', center: [53.5, 108.0], pts: [[55.7,109.7],[54.3,108.9],[52.6,106.8],[51.5,104.2],[52.0,105.5],[53.8,107.6]] },
+      { name: 'タンガニーカ湖', center: [-6.2, 29.5], pts: [[-3.4,29.3],[-4.8,29.8],[-6.8,29.9],[-8.7,30.8],[-8.6,29.6],[-6.1,29.2]] },
+      { name: '琵琶湖', center: [35.3, 136.1], pts: [[35.53,136.15],[35.35,136.28],[35.03,136.02],[35.18,135.92],[35.42,136.04]] }
+    ];
+
+    const MOUNTAIN_RANGES = [
+      { name: 'ヒマラヤ山脈', peak: [27.99, 86.92], pts: [[34.5, 74.5], [31.5, 79.0], [28.0, 86.9], [27.7, 92.5]] },
+      { name: 'アンデス山脈', peak: [-32.65, -70.01], pts: [[10.5, -71.5], [2.0, -76.5], [-9.0, -77.6], [-18.0, -69.5], [-32.6, -70.0], [-46.0, -73.0], [-54.0, -68.5]] },
+      { name: 'ロッキー山脈', peak: [44.27, -110.5], pts: [[59.0, -132.0], [52.0, -117.0], [44.3, -110.5], [39.5, -106.0], [32.5, -106.5]] },
+      { name: 'アルプス山脈', peak: [45.92, 7.65], pts: [[44.5, 6.5], [45.9, 7.7], [47.0, 10.5], [46.5, 13.5]] },
+      { name: 'キリマンジャロ・東アフリカ高地', peak: [-3.07, 37.35], pts: [[9.0, 38.5], [1.0, 35.5], [-3.1, 37.3], [-9.5, 34.0]] },
+      { name: '日本アルプス', peak: [36.2, 137.6], pts: [[35.3, 137.3], [36.2, 137.6], [37.0, 138.2]] }
+    ];
+
+    const FALLBACK_COUNTRIES = [
+      { id: '010', name: 'Antarctica', type: 'ice', centerLat: -80, centerLon: 0, rings: [[[-66,-60],[-68,0],[-67,60],[-67,120],[-72,170],[-75,-120],[-68,-70]]] },
+      { id: '304', name: 'Greenland', type: 'ice', centerLat: 72, centerLon: -42, rings: [[[60,-44],[68,-53],[78,-68],[82,-35],[77,-19],[66,-37]]] },
+      { id: '208', name: 'Denmark', type: 'land', centerLat: 56.0, centerLon: 10.0, rings: [[[54.6,8.2],[55.7,8.1],[57.1,8.6],[57.7,10.6],[56.2,10.9],[55.0,9.8]]] },
+      { id: '392', name: 'Japan', type: 'land', centerLat: 36.2, centerLon: 138.2, rings: [[[31.3,130.6],[35.5,133.2],[39.2,139.9],[43.3,145.5],[45.4,141.8],[38.0,141.0],[34.6,137.5],[31.4,131.3]]] }
+    ];
+
+    function getClimateColor(lat, lon, isIce) {
+      if (isIce || Math.abs(lat) >= 66.5) return 'rgba(248, 251, 255, 0.95)';
+      const absLat = Math.abs(lat);
+      const inAridBelt = absLat >= 15 && absLat <= 34 && (
+        (lon >= -17 && lon <= 62) ||
+        (lon >= 55 && lon <= 105 && lat >= 25 && lat <= 45) ||
+        (lon >= 115 && lon <= 145 && lat <= -18 && lat >= -32) ||
+        (lon >= -120 && lon <= -100 && lat >= 22 && lat <= 35)
+      );
+      if (inAridBelt) return 'rgba(224, 185, 106, 0.90)';
+      if (absLat < 15) return 'rgba(46, 125, 50, 0.90)';
+      return 'rgba(76, 175, 80, 0.88)';
+    }
+
+    function normalizeRingCoords(ring) {
+      return ring.map(([lon, lat]) => [lat, lon]);
+    }
+
+    function computeRingCenter(ring) {
+      if (!ring || ring.length === 0) return { lat: 0, lon: 0 };
+      let sumLat = 0, sumLon = 0;
+      for (const [lat, lon] of ring) {
+        sumLat += lat;
+        sumLon += lon;
+      }
+      return { lat: sumLat / ring.length, lon: sumLon / ring.length };
+    }
+
+    function parseGeoJsonCountries(geojson) {
+      const countries = [];
+      const lines = [];
+      for (const feat of geojson.features || []) {
+        const idStr = String(feat.id ?? '');
+        const nameStr = String(feat.properties?.name ?? `Country ${idStr || '?'}`);
+        const isIce = idStr === '010' || idStr === '304' || /antarctica|greenland/i.test(nameStr);
+        const geom = feat.geometry;
+        if (!geom) continue;
+        const rings = [];
+        if (geom.type === 'Polygon') {
+          for (const r of geom.coordinates) {
+            const norm = normalizeRingCoords(r);
+            rings.push(norm);
+            lines.push(norm);
+          }
+        } else if (geom.type === 'MultiPolygon') {
+          for (const polyCoords of geom.coordinates) {
+            for (const r of polyCoords) {
+              const norm = normalizeRingCoords(r);
+              rings.push(norm);
+              lines.push(norm);
+            }
+          }
+        }
+        if (rings.length > 0) {
+          let mainRing = rings[0];
+          for (const r of rings) {
+            if (r.length > mainRing.length) mainRing = r;
+          }
+          const center = computeRingCenter(mainRing);
+          countries.push({
+            id: idStr,
+            name: nameStr,
+            type: isIce ? 'ice' : 'land',
+            rings,
+            centerLat: center.lat,
+            centerLon: center.lon
+          });
+        }
+      }
+      return { countries, lines };
+    }
+
+    function parseLakeGeoJson(geojson) {
+      const lakes = [];
+      for (const feat of geojson.features || []) {
+        const nameStr = String(feat.properties?.name || feat.properties?.NAME || 'Lake');
+        const geom = feat.geometry;
+        if (!geom) continue;
+        const rings = [];
+        if (geom.type === 'Polygon') {
+          for (const r of geom.coordinates) rings.push(normalizeRingCoords(r));
+        } else if (geom.type === 'MultiPolygon') {
+          for (const polyCoords of geom.coordinates) {
+            for (const r of polyCoords) rings.push(normalizeRingCoords(r));
+          }
+        }
+        for (const ring of rings) {
+          if (ring.length >= 4) {
+            const center = computeRingCenter(ring);
+            lakes.push({ name: nameStr, center: [center.lat, center.lon], pts: ring });
+          }
+        }
+      }
+      return lakes;
+    }
+
+    function matchInitialSelectedCountry() {
+      if (!countryPolygons.length) return;
+      if (selectedCode) {
+        const targetAlpha2 = resolveAlpha2(selectedCode, selectedEnName || selectedName);
+        const byId = countryPolygons.find((c) => c.id === selectedCode || (targetAlpha2 && resolveAlpha2(c.id, c.name) === targetAlpha2));
+        if (byId) {
+          selectedCountry = byId;
+          return;
+        }
+      }
+      const searchName = (selectedEnName || selectedName).toLowerCase();
+      if (searchName) {
+        const byName = countryPolygons.find((c) => c.name.toLowerCase().includes(searchName));
+        if (byName) selectedCountry = byName;
+      }
+    }
+
+    async function loadTopoJsonWorld() {
+      const topoUrl = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
+      const lakesUrl = 'https://cdn.jsdelivr.net/npm/world-atlas@2/lakes-110m.json';
+      try {
+        if (!window.topojson) throw new Error('topojson-client 未読込');
+        const [res, lakeRes] = await Promise.allSettled([fetch(topoUrl), fetch(lakesUrl)]);
+        if (res.status !== 'fulfilled' || !res.value.ok) throw new Error('国境データ読込失敗');
+        const topo = await res.value.json();
+        const countriesGeo = topojson.feature(topo, topo.objects.countries);
+        const parsed = parseGeoJsonCountries(countriesGeo);
+        countryPolygons = parsed.countries;
+        if (topo.objects.borders) {
+          const bordersGeo = topojson.mesh(topo, topo.objects.borders);
+          geoBorderLines = bordersGeo.type === 'MultiLineString'
+            ? bordersGeo.coordinates.map(normalizeRingCoords)
+            : [normalizeRingCoords(bordersGeo.coordinates)];
+        } else {
+          geoBorderLines = parsed.lines;
+        }
+
+        if (lakeRes.status === 'fulfilled' && lakeRes.value.ok) {
+          const lakeTopo = await lakeRes.value.json();
+          const lakeObjKey = Object.keys(lakeTopo.objects)[0];
+          const lakeGeo = topojson.feature(lakeTopo, lakeTopo.objects[lakeObjKey]);
+          const parsedLakes = parseLakeGeoJson(lakeGeo);
+          realLakePolygons = parsedLakes.length > 0 ? parsedLakes : FALLBACK_REAL_LAKES;
+        } else {
+          realLakePolygons = FALLBACK_REAL_LAKES;
+        }
+
+        matchInitialSelectedCountry();
+        dataStatusEl.textContent = `✅ ${countryPolygons.length} カ国・湖(${realLakePolygons.length})・雲ポリゴン読込完了`;
+      } catch (err) {
+        countryPolygons = FALLBACK_COUNTRIES;
+        geoBorderLines = [];
+        realLakePolygons = FALLBACK_REAL_LAKES;
+        matchInitialSelectedCountry();
+        dataStatusEl.textContent = `⚠️ オフラインのため簡易ポリゴンで表示中`;
+      }
+    }
+
+    function focusOnLatLon(latDeg, lonDeg) {
+      aimRotX = (latDeg * Math.PI) / 180;
+      aimRotY = (-lonDeg * Math.PI) / 180;
+      autoSpin = false;
+      toggleSpinBtn.textContent = '自動回転：OFF';
+    }
+
+    function enableAutoSpinWithTiltReset() {
+      autoSpin = true;
+      aimRotX = null;
+      aimRotY = null;
+      rotX = AUTO_SPIN_TILT_RAD;
+      toggleSpinBtn.textContent = '自動回転：ON';
+    }
+
+    toggleSpinBtn.addEventListener('click', () => {
+      if (!autoSpin) enableAutoSpinWithTiltReset();
+      else {
+        autoSpin = false;
+        toggleSpinBtn.textContent = '自動回転：OFF';
+      }
+    });
+
+    toggleUtcZoneBtn.addEventListener('click', () => {
+      showUtcZones = !showUtcZones;
+      toggleUtcZoneBtn.textContent = `UTC帯：${showUtcZones ? 'ON' : 'OFF'}`;
+    });
+
+    toggleCloudsBtn.addEventListener('click', () => {
+      showClouds = !showClouds;
+      toggleCloudsBtn.textContent = `雲：${showClouds ? 'ON' : 'OFF'}`;
+    });
+
+    toggleLakesBtn.addEventListener('click', () => {
+      showLakes = !showLakes;
+      toggleLakesBtn.textContent = `湖：${showLakes ? 'ON' : 'OFF'}`;
+    });
+
+    toggleBorderBtn.addEventListener('click', () => {
+      showBorders = !showBorders;
+      toggleBorderBtn.textContent = `国境線：${showBorders ? 'ON' : 'OFF'}`;
+    });
+
+    toggleGeoBtn.addEventListener('click', () => {
+      showClimateAndMountains = !showClimateAndMountains;
+      toggleGeoBtn.textContent = `気候・山脈：${showClimateAndMountains ? 'ON' : 'OFF'}`;
+    });
+
+    focusTargetBtn.addEventListener('click', () => {
+      focusOnLatLon(targetLat, targetLon);
+      if (selectedName && hasCoords) {
+        const isDk = selectedCode === '208' || selectedCode.toUpperCase() === 'DK' || selectedName.toLowerCase() === 'denmark';
+        showDetailCard(selectedName, selectedCode, targetLat, targetLon, isDk ? 'グリーンランドも連動選択中' : '', selectedEnName);
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      dragging = true;
+      dragMoved = false;
+      autoSpin = false;
+      aimRotX = null;
+      aimRotY = null;
+      toggleSpinBtn.textContent = '自動回転：OFF';
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+
+    function pointInPolygon2D(px, py, pts2d) {
+      let inside = false;
+      for (let i = 0, j = pts2d.length - 1; i < pts2d.length; j = i++) {
+        const xi = pts2d[i].x, yi = pts2d[i].y;
+        const xj = pts2d[j].x, yj = pts2d[j].y;
+        const intersect = ((yi > py) !== (yj > py)) &&
+          (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function hitTestCountry(mx, my, cx, cy) {
+      const dx = mx - cx, dy = my - cy;
+      if (dx * dx + dy * dy > radius * radius) return null;
+      for (let i = countryPolygons.length - 1; i >= 0; i--) {
+        const c = countryPolygons[i];
+        for (const ring of c.rings) {
+          for (const subRing of splitRingAtAntimeridian(ring)) {
+            if (subRing.length < 3) continue;
+            const proj = subRing.map(([lat, lon]) => latLonTo3D(lat, lon));
+            if (proj.filter((p) => p.z > 0.05).length < 3) continue;
+            const pts2d = proj.map((p) => ({ x: cx + p.x * radius, y: cy - p.y * radius }));
+            if (pointInPolygon2D(mx, my, pts2d)) return c;
+          }
+        }
+      }
+      return null;
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      const cx = width / 2, cy = height / 2;
+      if (dragging) {
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        rotY += dx * 0.006;
+        rotX = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, rotX + dy * 0.006));
+        tooltipEl.style.display = 'none';
+        return;
+      }
+      const hit = hitTestCountry(e.clientX, e.clientY, cx, cy);
+      hoveredCountry = hit;
+      if (hit) {
+        canvas.classList.add('hovering-country');
+        tooltipEl.style.display = 'block';
+        tooltipEl.style.left = `${e.clientX}px`;
+        tooltipEl.style.top = `${e.clientY}px`;
+        const alpha2 = resolveAlpha2(hit.id, hit.name);
+        const offset = estimateUtcOffset(hit.centerLon, alpha2);
+        const linkedHint = (hit.id === '208' || hit.name.toLowerCase() === 'denmark') ? '（グリーンランドも連動）' : '';
+        tooltipEl.innerHTML = `<div>${hit.name}${linkedHint}</div><span class="sub">${formatUtcOffsetLabel(offset)}・クリックで詳細</span>`;
+      } else {
+        canvas.classList.remove('hovering-country');
+        tooltipEl.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      const wasDragging = dragging, moved = dragMoved;
+      dragging = false;
+      dragMoved = false;
+      if (wasDragging && !moved) {
+        const clicked = hitTestCountry(e.clientX, e.clientY, width / 2, height / 2);
+        if (clicked) {
+          selectedCountry = clicked;
+          selectedName = clicked.name;
+          selectedEnName = clicked.name;
+          selectedCode = clicked.id || '';
+          targetLat = clicked.centerLat;
+          targetLon = clicked.centerLon;
+          hasCoords = true;
+          const isDk = clicked.id === '208' || clicked.name.toLowerCase() === 'denmark';
+          const extraNote = isDk ? 'グリーンランドも連動選択中' : '';
+          updateTargetHud(extraNote);
+          showDetailCard(clicked.name, clicked.id || '', clicked.centerLat, clicked.centerLon, extraNote, clicked.name);
+          focusOnLatLon(clicked.centerLat, clicked.centerLon);
+        }
+      }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      radius = Math.max(90, Math.min(Math.min(width, height) * 0.46, radius - e.deltaY * 0.25));
+    }, { passive: false });
+
+    function drawStars() {
+      const count = isNightSkyMode ? stars.length : 160;
+      for (let i = 0; i < count; i++) {
+        const s = stars[i];
+        const r = isNightSkyMode ? s.r * 1.25 : s.r;
+        ctx.beginPath();
+        ctx.arc(s.x * width, s.y * height, r, 0, Math.PI * 2);
+        ctx.fillStyle = isNightSkyMode
+          ? `rgba(232, 246, 255, ${Math.min(1, s.a * 1.15)})`
+          : `rgba(255, 255, 255, ${s.a * 0.95})`;
+        ctx.fill();
+      }
+    }
+
+    function drawAtmosphere(cx, cy) {
+      const glow = ctx.createRadialGradient(cx, cy, radius * 0.94, cx, cy, radius * 1.15);
+      if (isNightSkyMode) {
+        glow.addColorStop(0, 'rgba(100, 181, 246, 0.34)');
+        glow.addColorStop(0.6, 'rgba(33, 150, 243, 0.13)');
+        glow.addColorStop(1, 'rgba(10, 25, 47, 0)');
+      } else {
+        glow.addColorStop(0, 'rgba(79, 195, 247, 0.28)');
+        glow.addColorStop(0.6, 'rgba(41, 182, 246, 0.10)');
+        glow.addColorStop(1, 'rgba(41, 182, 246, 0)');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 1.15, 0, Math.PI * 2);
+      ctx.fillStyle = glow;
+      ctx.fill();
+    }
+
+    function drawOcean(cx, cy) {
+      const oceanGrad = ctx.createRadialGradient(
+        cx - radius * 0.35, cy - radius * 0.35, radius * 0.08,
+        cx, cy, radius
+      );
+      if (isNightMode) {
+        oceanGrad.addColorStop(0, '#0b2545');
+        oceanGrad.addColorStop(0.55, '#051326');
+        oceanGrad.addColorStop(1, '#01050c');
+      } else {
+        oceanGrad.addColorStop(0, '#4fc3f7');
+        oceanGrad.addColorStop(0.45, '#0288d1');
+        oceanGrad.addColorStop(0.85, '#01579b');
+        oceanGrad.addColorStop(1, '#041226');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = oceanGrad;
+      ctx.fill();
+    }
+
+        // WikipediaのWorld Time Zones地図風の階段状（カクカク）ブロック定義
+    // 各UTC時間帯（-12 〜 +14）ごとに緯度帯（北極圏〜南極圏）で経度オフセットを階段状に変化させる
+    const WIKI_UTC_STEP_PATTERN = [
+      { latTop: 82, latBot: 60, shiftLon: -4.5 },
+      { latTop: 60, latBot: 36, shiftLon:  3.0 },
+      { latTop: 36, latBot: 12, shiftLon: -2.0 },
+      { latTop: 12, latBot: -12, shiftLon: 4.5 },
+      { latTop: -12, latBot: -36, shiftLon: -3.5 },
+      { latTop: -36, latBot: -60, shiftLon: 2.5 },
+      { latTop: -60, latBot: -82, shiftLon: -4.0 }
+    ];
+
+    function drawUtcZones(cx, cy) {
+      if (!showUtcZones) return;
+      const palette = isNightMode ? UTC_ZONE_COLORS_NIGHT : UTC_ZONE_COLORS_DAY;
+      ctx.save();
+
+      // UTC-12 〜 UTC+14 まで、地球儀（表面）にカクカクした階段ブロックだけを載せる
+      for (let hour = -12; hour <= 14; hour++) {
+        const baseCenterLon = hour * 15;
+        const colorIdx = ((hour + 12) % palette.length + palette.length) % palette.length;
+        const fill = palette[colorIdx];
+
+        for (let b = 0; b < WIKI_UTC_STEP_PATTERN.length; b++) {
+          const step = WIKI_UTC_STEP_PATTERN[b];
+          // 帯ごとにカクカクした段差をつける（UTC+13, UTC+14 は太平洋のタイムゾーン幅に合わせて調整）
+          const spanHalf = (hour === 13 || hour === 14) ? 6.5 : 7.5;
+          const jitter = Math.sin(hour * 1.7 + b * 2.3) * 3.8 + step.shiftLon * 0.55;
+          const sLon = Math.max(-180, baseCenterLon + jitter - spanHalf);
+          const eLon = Math.min(180, baseCenterLon + jitter + spanHalf);
+          if (eLon - sLon < 1.0) continue;
+
+          // 球面上でカクカクの階段状ポリゴンを構成
+          const topRing = [];
+          const stepDeg = 3;
+          for (let lon = sLon; lon <= eLon + 0.01; lon += stepDeg) {
+            topRing.push([step.latTop, Math.min(180, lon)]);
+          }
+          if (topRing[topRing.length - 1][1] < eLon) topRing.push([step.latTop, eLon]);
+
+          const botRing = [];
+          for (let lon = eLon; lon >= sLon - 0.01; lon -= stepDeg) {
+            botRing.push([step.latBot, Math.max(-180, lon)]);
+          }
+          if (botRing[botRing.length - 1][1] > sLon) botRing.push([step.latBot, sLon]);
+
+          const polyRing = topRing.concat(botRing);
+
+          // 表面（frontZ > 0.12）かつ全頂点が表側にあるブロックのみ描画し、地球儀の中の貫通線を防ぐ
+          renderSphericalPolygon(cx, cy, polyRing, {
+            minFrontZ: 0.12,
+            requireFrontPoints: polyRing.length,
+            fillStyle: fill,
+            strokeStyle: null,
+            lineWidth: 0,
+            closePath: true
+          });
+        }
+
+        // 表面の中央付近に UTC ラベルを表示（UTC±0 〜 UTC+14, UTC-12 〜 -1）
+        const labelLat = (hour % 2 === 0) ? 14 : -14;
+        const labelLon = Math.max(-175, Math.min(175, baseCenterLon));
+        const midPt = latLonTo3D(labelLat, labelLon);
+        if (midPt.z > 0.42) {
+          const sign = hour > 0 ? '+' : '';
+          const text = hour === 0 ? 'UTC±0' : `UTC${sign}${hour}`;
+          ctx.font = 'bold 9.5px sans-serif';
+          ctx.fillStyle = isNightMode ? 'rgba(224, 242, 254, 0.88)' : 'rgba(255, 255, 255, 0.94)';
+          ctx.fillText(text, cx + midPt.x * radius - 16, cy - midPt.y * radius + 3);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawGrid(cx, cy) {
+      if (showUtcZones) return;
+      const strokeColor = isNightMode ? 'rgba(129, 212, 250, 0.10)' : 'rgba(179, 229, 252, 0.14)';
+      for (let lat = -75; lat <= 75; lat += 15) {
+        const line = [];
+        for (let lon = -180; lon <= 180; lon += 6) line.push([lat, lon]);
+        renderSphericalPolygon(cx, cy, line, {
+          minFrontZ: 0.0,
+          requireFrontPoints: 2,
+          fillStyle: null,
+          strokeStyle: strokeColor,
+          lineWidth: 1,
+          closePath: false
+        });
+      }
+      for (let lon = -180; lon < 180; lon += 15) {
+        const line = [];
+        for (let lat = -90; lat <= 90; lat += 6) line.push([lat, lon]);
+        renderSphericalPolygon(cx, cy, line, {
+          minFrontZ: 0.0,
+          requireFrontPoints: 2,
+          fillStyle: null,
+          strokeStyle: strokeColor,
+          lineWidth: 1,
+          closePath: false
+        });
+      }
+    }
+
+    function drawCountryPolygons(cx, cy) {
+      const hoveredSet = getHighlightedIdsForCountry(hoveredCountry);
+      const selectedSet = getHighlightedIdsForCountry(selectedCountry);
+      for (const c of countryPolygons) {
+        const isHovered = isCountryInSet(c, hoveredSet);
+        const isSelected = isCountryInSet(c, selectedSet);
+        for (const ring of c.rings) {
+          let fillStyle, strokeStyle, lineWidth;
+          if (isNightMode) {
+            if (isHovered) {
+              fillStyle = 'rgba(255, 213, 79, 0.42)';
+              strokeStyle = '#fff59d';
+              lineWidth = 2.0;
+            } else if (isSelected) {
+              fillStyle = 'rgba(255, 138, 101, 0.38)';
+              strokeStyle = '#ffcc80';
+              lineWidth = 1.8;
+            } else if (c.type === 'ice') {
+              fillStyle = 'rgba(42, 68, 96, 0.72)';
+              strokeStyle = 'rgba(144, 202, 249, 0.32)';
+              lineWidth = 0.7;
+            } else {
+              fillStyle = 'rgba(18, 43, 66, 0.88)';
+              strokeStyle = 'rgba(100, 181, 246, 0.28)';
+              lineWidth = 0.7;
+            }
+          } else {
+            if (isHovered) {
+              fillStyle = c.type === 'ice' ? 'rgba(255, 245, 157, 0.96)' : 'rgba(255, 213, 79, 0.92)';
+              strokeStyle = '#ffffff';
+              lineWidth = 2.0;
+            } else if (isSelected) {
+              fillStyle = c.type === 'ice' ? 'rgba(255, 204, 188, 0.96)' : 'rgba(255, 112, 67, 0.90)';
+              strokeStyle = '#fff59d';
+              lineWidth = 1.8;
+            } else if (showClimateAndMountains) {
+              fillStyle = getClimateColor(c.centerLat, c.centerLon, c.type === 'ice');
+              strokeStyle = 'rgba(225, 245, 254, 0.55)';
+              lineWidth = 0.8;
+            } else if (c.type === 'ice') {
+              fillStyle = 'rgba(248, 251, 255, 0.95)';
+              strokeStyle = 'rgba(255, 255, 255, 0.9)';
+              lineWidth = 0.8;
+            } else {
+              fillStyle = 'rgba(76, 175, 80, 0.88)';
+              strokeStyle = 'rgba(200, 235, 204, 0.55)';
+              lineWidth = 0.8;
+            }
+          }
+          const isRussiaPoly = c.id === '643' || /^russia$/i.test(String(c.name || '').trim());
+          renderSphericalPolygon(cx, cy, ring, {
+            minFrontZ: isRussiaPoly ? -0.25 : -0.15,
+            requireFrontPoints: 1,
+            fillStyle,
+            strokeStyle,
+            lineWidth,
+            isRussia: isRussiaPoly
+          });
+        }
+      }
+    }
+
+    function drawCityLights(cx, cy) {
+      if (!isNightMode || !showCityLights) return;
+      ctx.save();
+      for (const [lat, lon, mag] of MAJOR_CITY_LIGHTS) {
+        const p = latLonTo3D(lat, lon);
+        if (p.z <= 0.04) continue;
+        const sx = cx + p.x * radius;
+        const sy = cy - p.y * radius;
+        const rOuter = (4.5 + mag * 5.5) * (radius / 320);
+        const grad = ctx.createRadialGradient(sx, sy, 0.5, sx, sy, rOuter);
+        grad.addColorStop(0, `rgba(255, 241, 168, ${0.95 * p.z})`);
+        grad.addColorStop(0.4, `rgba(255, 183, 77, ${0.55 * p.z})`);
+        grad.addColorStop(1, 'rgba(255, 138, 101, 0)');
+        ctx.beginPath();
+        ctx.arc(sx, sy, rOuter, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(1.2, 2.2 * mag), 0, Math.PI * 2);
+        ctx.fillStyle = '#fffde7';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawLakes(cx, cy) {
+      if (!showLakes) return;
+      const lakesToDraw = realLakePolygons.length > 0 ? realLakePolygons : FALLBACK_REAL_LAKES;
+      ctx.save();
+      for (const lake of lakesToDraw) {
+        renderSphericalPolygon(cx, cy, lake.pts, {
+          minFrontZ: 0.04,
+          requireFrontPoints: 3,
+          fillStyle: isNightMode ? 'rgba(14, 165, 233, 0.72)' : 'rgba(29, 161, 242, 0.96)',
+          strokeStyle: isNightMode ? 'rgba(125, 211, 252, 0.88)' : 'rgba(179, 229, 252, 0.92)',
+          lineWidth: 1.05
+        });
+        if (radius > 220 && lake.name && lake.name !== 'Lake') {
+          const cp = latLonTo3D(lake.center[0], lake.center[1]);
+          if (cp.z > 0.25) {
+            ctx.font = 'bold 9.5px sans-serif';
+            ctx.fillStyle = isNightMode ? '#bae6fd' : '#e1f5fe';
+            ctx.fillText(`💧${lake.name}`, cx + cp.x * radius + 5, cy - cp.y * radius + 3);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawMountains(cx, cy) {
+      if (isNightMode || !showClimateAndMountains) return;
+      for (const range of MOUNTAIN_RANGES) {
+        ctx.save();
+        renderSphericalPolygon(cx, cy, range.pts, {
+          minFrontZ: 0.03,
+          requireFrontPoints: 2,
+          fillStyle: null,
+          strokeStyle: 'rgba(236, 239, 241, 0.92)',
+          lineWidth: 2.2,
+          closePath: false
+        });
+        const [pLat, pLon] = range.peak;
+        const pk = latLonTo3D(pLat, pLon);
+        if (pk.z > 0.08) {
+          const px = cx + pk.x * radius, py = cy - pk.y * radius;
+          ctx.beginPath();
+          ctx.moveTo(px, py - 6);
+          ctx.lineTo(px - 5, py + 4);
+          ctx.lineTo(px + 5, py + 4);
+          ctx.closePath();
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#37474f';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.font = 'bold 10.5px sans-serif';
+          ctx.fillStyle = '#eceff1';
+          ctx.fillText(`⛰ ${range.name}`, px + 8, py + 3);
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawBorders(cx, cy) {
+      if (!showBorders || geoBorderLines.length === 0) return;
+      ctx.save();
+      for (const line of geoBorderLines) {
+        renderSphericalPolygon(cx, cy, line, {
+          minFrontZ: 0.02,
+          requireFrontPoints: 2,
+          fillStyle: null,
+          strokeStyle: isNightMode ? 'rgba(255, 224, 130, 0.42)' : 'rgba(255, 245, 157, 0.78)',
+          lineWidth: isNightMode ? 0.85 : 1.05,
+          closePath: false
+        });
+      }
+      ctx.restore();
+    }
+
+    function drawClouds(cx, cy) {
+      if (!showClouds) return;
+      cloudDriftAngle += isNightMode ? 0.02 : 0.022;
+      ctx.save();
+      for (const sys of CLOUD_SYSTEMS) {
+        const currentLon = sys.lon + cloudDriftAngle * sys.speed * 10;
+        const lobes = buildSphericalCloudRings(sys.lat, currentLon, sys.latR, sys.lonR, sys.seed, sys.lobes);
+        for (const lobe of lobes) {
+          const projected = lobe.pts.map(([lat, lon]) => latLonTo3D(lat, lon));
+          const frontPts = projected.filter((p) => p.z > 0.05);
+          if (frontPts.length < 4) continue;
+          const avgZ = frontPts.reduce((acc, p) => acc + p.z, 0) / frontPts.length;
+          const maxAlpha = isNightMode ? 0.28 : 0.45;
+          const alpha = Math.min(maxAlpha, avgZ * lobe.baseAlpha * (isNightMode ? 1.0 : 1.35));
+          const cloudFill = isNightMode
+            ? `rgba(186, 230, 253, ${alpha.toFixed(3)})`
+            : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+          renderSphericalPolygon(cx, cy, lobe.pts, {
+            minFrontZ: 0.02,
+            requireFrontPoints: 4,
+            fillStyle: cloudFill,
+            strokeStyle: null,
+            lineWidth: 0
+          });
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawShadow(cx, cy) {
+      const shade = ctx.createRadialGradient(
+        cx - radius * (isNightMode ? 0.25 : 0.45),
+        cy - radius * (isNightMode ? 0.25 : 0.45),
+        radius * (isNightMode ? 0.25 : 0.2),
+        cx + radius * (isNightMode ? 0.25 : 0.2),
+        cy + radius * (isNightMode ? 0.25 : 0.2),
+        radius * 1.05
+      );
+      if (isNightMode) {
+        shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        shade.addColorStop(0.65, 'rgba(1, 4, 12, 0.28)');
+        shade.addColorStop(1, 'rgba(0, 1, 5, 0.78)');
+      } else {
+        shade.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        shade.addColorStop(0.7, 'rgba(0, 5, 15, 0.15)');
+        shade.addColorStop(1, 'rgba(0, 3, 10, 0.65)');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = shade;
+      ctx.fill();
+    }
+
+    function updateCameraMotion() {
+      if (aimRotX !== null && aimRotY !== null) {
+        const diffX = aimRotX - rotX;
+        let diffY = aimRotY - rotY;
+        while (diffY > Math.PI) diffY -= Math.PI * 2;
+        while (diffY < -Math.PI) diffY += Math.PI * 2;
+        rotX += diffX * 0.1;
+        rotY += diffY * 0.1;
+        if (Math.abs(diffX) < 0.005 && Math.abs(diffY) < 0.005) {
+          rotX = aimRotX;
+          rotY = aimRotY;
+          aimRotX = null;
+          aimRotY = null;
+        }
+      } else if (autoSpin) {
+        rotX = AUTO_SPIN_TILT_RAD;
+        rotY += 0.004;
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      updateCameraMotion();
+      const cx = width / 2, cy = height / 2;
+
+      drawStars();
+      drawAtmosphere(cx, cy);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      drawOcean(cx, cy);
+      drawUtcZones(cx, cy);
+      drawGrid(cx, cy);
+      drawCountryPolygons(cx, cy);
+      drawCityLights(cx, cy);
+      drawLakes(cx, cy);
+      drawMountains(cx, cy);
+      drawBorders(cx, cy);
+      drawClouds(cx, cy);
+      drawShadow(cx, cy);
+
+      ctx.restore();
+
+      if (hasCoords) {
+        const m = latLonTo3D(targetLat, targetLon);
+        if (m.z > 0) {
+          const mx = cx + m.x * radius, my = cy - m.y * radius;
+          ctx.beginPath();
+          ctx.arc(mx, my, 12, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 82, 82, 0.28)';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(mx, my, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ff5252';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+          if (selectedName) {
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(`📍 ${selectedName}`, mx + 12, my + 4);
+          }
+        }
+      }
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = isNightMode ? 'rgba(125, 211, 252, 0.45)' : 'rgba(129, 212, 250, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      requestAnimationFrame(draw);
+    }
+
+    applyDayNightThemeUI();
+    applyNightSkyUI();
+    renderAllUtcGrid();
+    loadTopoJsonWorld();
+    updateLiveClocks();
+    draw();
+  </script>
+</body>
+</html>

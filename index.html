@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>3D太陽系 & 全UTCカウントダウン + 193カ国天気・新着ニュース</title>
+<style>
+  :root {
+    --rx: 62deg;
+    --rz: -10deg;
+    --scale: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    background-color: #05070e;
+    overflow: hidden;
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+    perspective: 1100px;
+    user-select: none;
+    cursor: grab;
+  }
+
+  body:active {
+    cursor: grabbing;
+  }
+
+  .hint {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.8);
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+
+  .solar-system {
+    position: relative;
+    width: 720px;
+    height: 720px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transform-style: preserve-3d;
+    transform: scale(var(--scale)) rotateX(var(--rx)) rotateZ(var(--rz));
+  }
+
+  /* 太陽 */
+  .sun {
+    position: relative;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff6b3, #ffaa00 50%, #d93800 100%);
+    box-shadow: 0 0 35px #ff8800, 0 0 70px rgba(255, 100, 0, 0.5);
+    transform-style: preserve-3d;
+    transform: rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1));
+    z-index: 10;
+  }
+
+  .sun-label {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 11px;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  /* 惑星の軌道 */
+  .orbit {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    transform-style: preserve-3d;
+    animation: orbit-spin linear infinite;
+  }
+
+  /* 惑星 */
+  .planet {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    border-radius: 50%;
+    box-shadow: inset -3px -3px 6px rgba(0, 0, 0, 0.75);
+    transform-style: preserve-3d;
+    animation: planet-billboard linear infinite;
+  }
+
+  .label {
+    position: absolute;
+    top: -17px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 10px;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px #000;
+  }
+
+  /* --- 各惑星のサイズ・質感・速度 --- */
+  .mercury { width: 110px; height: 110px; animation-duration: 4s; }
+  .mercury .planet {
+    width: 9px; height: 9px; animation-duration: 4s;
+    background: radial-gradient(circle at 30% 30%, #d8d8d8, #7a7a7a);
+  }
+
+  .venus { width: 155px; height: 155px; animation-duration: 7s; }
+  .venus .planet {
+    width: 14px; height: 14px; animation-duration: 7s;
+    background: radial-gradient(circle at 30% 30%, #f5e1a4, #c4913b);
+  }
+
+  .earth { width: 215px; height: 215px; animation-duration: 12s; }
+  .earth .label { top: -22px; }
+  .earth .planet {
+    width: 20px;
+    height: 20px;
+    animation-duration: 12s;
+    overflow: hidden;
+    background: radial-gradient(circle at 32% 32%, #1e88e5 0%, #0d47a1 60%, #051937 100%);
+    box-shadow:
+      inset -4px -4px 6px rgba(0, 0, 0, 0.85),
+      inset 2px 2px 3px rgba(144, 202, 249, 0.5),
+      0 0 8px rgba(66, 165, 245, 0.65);
+  }
+
+  .earth .planet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #2e7d32 0%, #558b2f 55%, #8d6e63 100%);
+    clip-path: polygon(
+      12% 22%, 28% 18%, 35% 32%, 26% 48%, 36% 62%, 30% 85%, 20% 78%, 18% 52%, 8% 36%,
+      52% 16%, 78% 14%, 92% 28%, 84% 44%, 72% 46%, 76% 64%, 64% 82%, 54% 72%, 56% 50%, 46% 36%
+    );
+    opacity: 0.92;
+  }
+
+  .earth .planet::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(ellipse 60% 15% at 50% 4%, rgba(255, 255, 255, 0.85), transparent),
+      linear-gradient(125deg, transparent 20%, rgba(255, 255, 255, 0.45) 35%, transparent 50%, rgba(255, 255, 255, 0.35) 70%, transparent 85%);
+    box-shadow: inset -4px -4px 6px rgba(0, 0, 0, 0.75);
+  }
+
+  .mars { width: 275px; height: 275px; animation-duration: 16s; }
+  .mars .planet {
+    width: 13px; height: 13px; animation-duration: 16s;
+    background: radial-gradient(circle at 30% 30%, #ff8a65, #b71c1c);
+  }
+
+  .jupiter { width: 355px; height: 355px; animation-duration: 24s; }
+  .jupiter .label { top: -20px; }
+  .jupiter .planet {
+    width: 32px; height: 32px; animation-duration: 24s;
+    background: linear-gradient(180deg, #d7ccc8 0%, #a1887f 25%, #e6ce9c 50%, #8d6e63 75%, #bcaaa4 100%);
+  }
+
+  .saturn { width: 445px; height: 445px; animation-duration: 32s; }
+  .saturn .label { top: -20px; }
+  .saturn .planet {
+    width: 26px; height: 26px; animation-duration: 32s;
+    background: radial-gradient(circle at 30% 30%, #ffe082, #b28704);
+  }
+  .saturn .planet::after {
+    content: "";
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 48px; height: 13px;
+    border: 3px solid rgba(220, 195, 130, 0.8);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) rotate(-18deg);
+  }
+
+  .uranus { width: 530px; height: 530px; animation-duration: 42s; }
+  .uranus .planet {
+    width: 20px; height: 20px; animation-duration: 42s;
+    background: radial-gradient(circle at 30% 30%, #b2ebf2, #00acc1);
+  }
+
+  .neptune { width: 610px; height: 610px; animation-duration: 54s; }
+  .neptune .planet {
+    width: 20px; height: 20px; animation-duration: 54s;
+    background: radial-gradient(circle at 30% 30%, #7986cb, #1a237e);
+  }
+
+  .pluto { width: 685px; height: 685px; animation-duration: 70s; }
+  .pluto .planet {
+    width: 10px; height: 10px; animation-duration: 70s;
+    background: radial-gradient(circle at 30% 30%, #d7ccc8, #5d4037);
+  }
+
+  @keyframes orbit-spin {
+    0% { transform: rotateZ(0deg); }
+    100% { transform: rotateZ(360deg); }
+  }
+
+  @keyframes planet-billboard {
+    0% {
+      transform: translate(-50%, -50%) rotateZ(0deg) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1));
+    }
+    100% {
+      transform: translate(-50%, -50%) rotateZ(-360deg) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1));
+    }
+  }
+
+  /* 左側：UTCカウントダウンパネル */
+  #tzPanel {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    width: 250px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    background: rgba(5, 7, 14, 0.88);
+    border: 1px solid #334;
+    border-radius: 10px;
+    padding: 10px;
+    color: #fff;
+    font-size: 12px;
+    z-index: 100;
+    cursor: default;
+    backdrop-filter: blur(6px);
+  }
+
+  /* 右側：193カ国天気＆新着ニュース＆Wikipediaパネル */
+  #worldPanel {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    width: 360px;
+    height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    background: rgba(5, 7, 14, 0.88);
+    border: 1px solid #334;
+    border-radius: 10px;
+    padding: 10px;
+    color: #fff;
+    font-size: 12px;
+    z-index: 100;
+    cursor: default;
+    backdrop-filter: blur(6px);
+  }
+
+  .panel-title {
+    color: #81d4fa;
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .load-status {
+    font-size: 11px;
+    color: #ffd54f;
+    margin-bottom: 6px;
+  }
+
+  .filter-input {
+    width: 100%;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: 1px solid #334;
+    background: #0d1221;
+    color: #fff;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .filter-input:focus {
+    border-color: #81d4fa;
+  }
+
+  .country-list {
+    flex: 0 0 36%;
+    min-height: 130px;
+    overflow-y: auto;
+    border: 1px solid #1a2238;
+    border-radius: 6px;
+    background: rgba(10, 14, 26, 0.7);
+  }
+
+  .country-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    border-bottom: 1px solid #1a2238;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .country-item:hover {
+    background: rgba(129, 212, 250, 0.12);
+  }
+
+  .country-item.active {
+    background: rgba(129, 212, 250, 0.24);
+    border-left: 3px solid #81d4fa;
+  }
+
+  .country-name {
+    font-weight: bold;
+    color: #e3f2fd;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .flag-mark {
+    display: inline-block;
+    color: #90caf9;
+    font-size: 11px;
+  }
+
+  .country-weather {
+    color: #ffd54f;
+    font-size: 11px;
+    text-align: right;
+    white-space: nowrap;
+    margin-left: 8px;
+  }
+
+  .news-box {
+    flex: 1 1 auto;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #334;
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+    overflow: hidden;
+  }
+
+  .news-header {
+    font-weight: bold;
+    color: #80cbc4;
+    margin-bottom: 6px;
+    font-size: 12px;
+  }
+
+  .news-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .wiki-btn {
+    display: block;
+    padding: 6px 8px;
+    border-radius: 6px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: bold;
+    transition: transform 0.12s, filter 0.12s;
+  }
+
+  .wiki-btn:hover {
+    filter: brightness(1.2);
+    transform: translateY(-1px);
+  }
+
+  .wiki-btn-news {
+    background: #152238;
+    border: 1px solid #4fc3f7;
+  }
+
+  .wiki-btn-tourism {
+    background: #142b26;
+    border: 1px solid #4db6ac;
+  }
+
+  .wiki-btn-geo {
+    background: #261f36;
+    border: 1px solid #ba68c8;
+  }
+
+  .wiki-btn-globe {
+    background: #14293d;
+    border: 1px solid #81d4fa;
+    color: #e1f5fe;
+  }
+
+  /* 新着ニュースカード */
+  .news-article {
+    display: block;
+    background: rgba(21, 34, 56, 0.85);
+    border: 1px solid rgba(79, 195, 247, 0.3);
+    border-radius: 6px;
+    padding: 7px 9px;
+    margin-bottom: 6px;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .news-article:hover {
+    background: rgba(30, 58, 95, 0.95);
+    border-color: #81d4fa;
+  }
+
+  .news-article-title {
+    color: #e3f2fd;
+    font-size: 11.5px;
+    font-weight: bold;
+    line-height: 1.4;
+    margin-bottom: 3px;
+  }
+
+  .news-article-meta {
+    color: #90caf9;
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2c3a54;
+    border-radius: 3px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="hint">🖱️ マウスで視点変更・ホイールでズーム / 全193カ国天気＆新着ニュース</div>
+
+  <div class="solar-system" id="solarSystem">
+    <div class="sun"><span class="sun-label">太陽</span></div>
+
+    <div class="orbit mercury"><div class="planet"><span class="label">水星</span></div></div>
+    <div class="orbit venus"><div class="planet"><span class="label">金星</span></div></div>
+    <div class="orbit earth"><div class="planet"><span class="label">地球</span></div></div>
+    <div class="orbit mars"><div class="planet"><span class="label">火星</span></div></div>
+    <div class="orbit jupiter"><div class="planet"><span class="label">木星</span></div></div>
+    <div class="orbit saturn"><div class="planet"><span class="label">土星</span></div></div>
+    <div class="orbit uranus"><div class="planet"><span class="label">天王星</span></div></div>
+    <div class="orbit neptune"><div class="planet"><span class="label">海王星</span></div></div>
+    <div class="orbit pluto"><div class="planet"><span class="label">冥王星</span></div></div>
+  </div>
+
+  <!-- 左パネル：UTCカウントダウン -->
+  <div id="tzPanel" onmousemove="event.stopPropagation()" onwheel="event.stopPropagation()">
+    <div class="panel-title">🌍 全UTC → 2027年まで</div>
+    <div id="tzList"></div>
+  </div>
+
+  <!-- 右パネル：193カ国天気＆新着ニュース＆Wikipediaリンク -->
+  <div id="worldPanel" onmousemove="event.stopPropagation()" onwheel="event.stopPropagation()">
+    <div class="panel-title">
+      <span>🌐 193カ国 天気予報</span>
+      <span id="selectedCountryBadge" style="font-size:11px; color:#ffd54f;">世界トップ</span>
+    </div>
+    <div class="load-status" id="loadStatus">国データを初期化中...</div>
+    <input type="text" id="countryFilter" class="filter-input" placeholder="国名・英語名・国コードで絞り込み...">
+
+    <div class="country-list" id="countryList"></div>
+
+    <div class="news-box">
+      <div class="news-header" id="newsHeader">📡 世界の新着ニュース（国を選ぶとその国のニュースを表示）</div>
+      <div class="news-list" id="newsList">
+        <div style="color:#ffd54f; font-size:11px;">新着ニュースを取得中...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* --- 1. 太陽系 視点・ズーム制御 --- */
+    const root = document.documentElement;
+    let scale = 1;
+
+    window.addEventListener('mousemove', (e) => {
+      const xRatio = (e.clientX / window.innerWidth) - 0.5;
+      const yRatio = (e.clientY / window.innerHeight) - 0.5;
+
+      const rx = Math.max(0, Math.min(82, 45 + yRatio * 80));
+      const rz = -xRatio * 240;
+
+      root.style.setProperty('--rx', rx.toFixed(1) + 'deg');
+      root.style.setProperty('--rz', rz.toFixed(1) + 'deg');
+    });
+
+    window.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      scale += e.deltaY * -0.001;
+      scale = Math.max(0.5, Math.min(2.2, scale));
+      root.style.setProperty('--scale', scale.toFixed(3));
+    }, { passive: false });
+
+    /* --- 2. 全UTCカウントダウン --- */
+    const zones = [
+      ['UTC+14 (キリバス)', 14], ['UTC+13:45 (チャタム諸島・夏)', 13.75],
+      ['UTC+13 (トンガ・サモア)', 13], ['UTC+12:45 (チャタム諸島)', 12.75],
+      ['UTC+12 (フィジー・NZ)', 12], ['UTC+11 (ソロモン諸島)', 11],
+      ['UTC+10:30 (ロード・ハウ島)', 10.5], ['UTC+10 (シドニー・グアム)', 10],
+      ['UTC+9:30 (アデレード)', 9.5], ['UTC+9 (日本・韓国)', 9],
+      ['UTC+8:45 (ユークラ)', 8.75], ['UTC+8 (中国・シンガポール)', 8],
+      ['UTC+7 (タイ・ベトナム)', 7], ['UTC+6:30 (ミャンマー)', 6.5],
+      ['UTC+6 (バングラデシュ)', 6], ['UTC+5:45 (ネパール)', 5.75],
+      ['UTC+5:30 (インド・スリランカ)', 5.5], ['UTC+5 (パキスタン)', 5],
+      ['UTC+4:30 (アフガニスタン)', 4.5], ['UTC+4 (ドバイ)', 4],
+      ['UTC+3:30 (イラン)', 3.5], ['UTC+3 (モスクワ)', 3],
+      ['UTC+2 (カイロ・南ア)', 2], ['UTC+1 (プラハ・パリ)', 1],
+      ['UTC±0 (ロンドン)', 0], ['UTC-1 (カーボベルデ)', -1],
+      ['UTC-2 (大西洋中部)', -2], ['UTC-3 (ブラジル)', -3],
+      ['UTC-3:30 (ニューファンドランド)', -3.5], ['UTC-4 (チリ・ボリビア)', -4],
+      ['UTC-5 (ニューヨーク)', -5], ['UTC-6 (シカゴ)', -6],
+      ['UTC-7 (デンバー)', -7], ['UTC-8 (ロサンゼルス)', -8],
+      ['UTC-9 (アラスカ)', -9], ['UTC-9:30 (マルキーズ諸島)', -9.5],
+      ['UTC-10 (ハワイ)', -10], ['UTC-11 (ミッドウェー)', -11],
+      ['UTC-12 (ベーカー島)', -12]
+    ];
+
+    document.getElementById('tzList').innerHTML = zones.map((z, i) =>
+      `<div style="padding:4px 0; border-bottom:1px solid #1a2238;"><div>${z[0]}</div><b id="t${i}" style="color:#ffd54f;"></b></div>`
+    ).join('');
+
+    function updateCountdowns() {
+      const utcNow = Date.now();
+      zones.forEach((z, i) => {
+        const diff = Date.UTC(2027, 0, 1) - (utcNow + z[1] * 3600000);
+        const s = Math.max(0, Math.floor(diff / 1000));
+        const el = document.getElementById('t' + i);
+        if (el) {
+          el.textContent = diff <= 0
+            ? '🎉 2027年！'
+            : `${Math.floor(s/86400)}日 ${Math.floor(s%86400/3600)}時間 ${Math.floor(s%3600/60)}分 ${s%60}秒`;
+        }
+      });
+    }
+    updateCountdowns();
+    setInterval(updateCountdowns, 1000);
+
+    /* --- 3. 国連加盟193カ国 完全内蔵データ [コード, 表示日本語名, Wikipedia記事名, 英語名, 緯度, 経度] --- */
+    const countryListEl = document.getElementById('countryList');
+    const loadStatusEl = document.getElementById('loadStatus');
+    const filterInputEl = document.getElementById('countryFilter');
+    const newsHeaderEl = document.getElementById('newsHeader');
+    const newsListEl = document.getElementById('newsList');
+    const badgeEl = document.getElementById('selectedCountryBadge');
+
+    function codeToFlag(code) {
+      if (!code || code.length !== 2) return '🏳️';
+      const upper = code.toUpperCase();
+      return String.fromCodePoint(
+        0x1F1E6 + (upper.charCodeAt(0) - 65),
+        0x1F1E6 + (upper.charCodeAt(1) - 65)
+      );
+    }
+
+    const ALL_193_DATA = [
+      ['IS','アイスランド','アイスランド','Iceland',64.9,-19.0],
+      ['IE','アイルランド','アイルランド','Ireland',53.4,-8.2],
+      ['AZ','アゼルバイジャン','アゼルバイジャン','Azerbaijan',40.1,47.6],
+      ['AF','アフガニスタン','アフガニスタン','Afghanistan',33.9,67.7],
+      ['US','アメリカ合衆国','アメリカ合衆国','United States',37.1,-95.7],
+      ['AE','アラブ首長国連邦','アラブ首長国連邦','United Arab Emirates',23.4,53.8],
+      ['DZ','アルジェリア','アルジェリア','Algeria',28.0,1.7],
+      ['AR','アルゼンチン','アルゼンチン','Argentina',-38.4,-63.6],
+      ['AL','アルバニア','アルバニア','Albania',41.2,20.2],
+      ['AM','アルメニア','アルメニア','Armenia',40.1,45.0],
+      ['AO','アンゴラ','アンゴラ','Angola',-11.2,17.9],
+      ['AG','アンティグア・バーブーダ','アンティグア・バーブーダ','Antigua and Barbuda',17.1,-61.8],
+      ['AD','アンドラ','アンドラ','Andorra',42.5,1.5],
+      ['YE','イエメン','イエメン','Yemen',15.6,48.5],
+      ['GB','イギリス','イギリス','United Kingdom',55.4,-3.4],
+      ['IL','イスラエル','イスラエル','Israel',31.0,34.9],
+      ['IT','イタリア','イタリア','Italy',41.9,12.6],
+      ['IQ','イラク','イラク','Iraq',33.2,43.7],
+      ['IR','イラン','イラン','Iran',32.4,53.7],
+      ['IN','インド','インド','India',20.6,78.9],
+      ['ID','インドネシア','インドネシア','Indonesia',-0.8,113.9],
+      ['UG','ウガンダ','ウガンダ','Uganda',1.4,32.3],
+      ['UA','ウクライナ','ウクライナ','Ukraine',48.4,31.2],
+      ['UZ','ウズベキスタン','ウズベキスタン','Uzbekistan',41.4,64.6],
+      ['UY','ウルグアイ','ウルグアイ','Uruguay',-32.5,-55.8],
+      ['EC','エクアドル','エクアドル','Ecuador',-1.8,-78.2],
+      ['EG','エジプト','エジプト','Egypt',26.8,30.8],
+      ['EE','エストニア','エストニア','Estonia',58.6,25.0],
+      ['SZ','エスワティニ','エスワティニ','Eswatini',-26.5,31.5],
+      ['ET','エチオピア','エチオピア','Ethiopia',9.1,40.5],
+      ['ER','エリトリア','エリトリア','Eritrea',15.2,39.8],
+      ['SV','エルサルバドル','エルサルバドル','El Salvador',13.8,-88.9],
+      ['AU','オーストラリア','オーストラリア','Australia',-25.3,133.8],
+      ['AT','オーストリア','オーストリア','Austria',47.5,14.6],
+      ['OM','オマーン','オマーン','Oman',21.5,55.9],
+      ['NL','オランダ','オランダ','Netherlands',52.1,5.3],
+      ['GH','ガーナ','ガーナ','Ghana',7.9,-1.0],
+      ['CV','カーボベルデ','カーボベルデ','Cape Verde',16.0,-24.0],
+      ['GY','ガイアナ','ガイアナ','Guyana',4.9,-58.9],
+      ['KZ','カザフスタン','カザフスタン','Kazakhstan',48.0,66.9],
+      ['QA','カタール','カタール','Qatar',25.4,51.2],
+      ['CA','カナダ','カナダ','Canada',56.1,-106.3],
+      ['GA','ガボン','ガボン','Gabon',-0.8,11.6],
+      ['CM','カメルーン','カメルーン','Cameroon',7.4,12.4],
+      ['GM','ガンビア','ガンビア','Gambia',13.4,-15.3],
+      ['KH','カンボジア','カンボジア','Cambodia',12.6,105.0],
+      ['MK','北マケドニア','北マケドニア','North Macedonia',41.6,21.7],
+      ['GN','ギニア','ギニア','Guinea',9.9,-9.7],
+      ['GW','ギニアビサウ','ギニアビサウ','Guinea-Bissau',11.8,-15.2],
+      ['CY','キプロス','キプロス','Cyprus',35.1,33.4],
+      ['CU','キューバ','キューバ','Cuba',21.5,-77.8],
+      ['GR','ギリシャ','ギリシャ','Greece',39.1,21.8],
+      ['KI','キリバス','キリバス','Kiribati',-3.4,-168.7],
+      ['KG','キルギス','キルギス','Kyrgyzstan',41.2,74.8],
+      ['GT','グアテマラ','グアテマラ','Guatemala',15.8,-90.2],
+      ['KW','クウェート','クウェート','Kuwait',29.3,47.5],
+      ['GD','グレナダ','グレナダ','Grenada',12.1,-61.7],
+      ['HR','クロアチア','クロアチア','Croatia',45.1,15.2],
+      ['KE','ケニア','ケニア','Kenya',-0.02,37.9],
+      ['CI','コートジボワール','コートジボワール','Ivory Coast',7.5,-5.5],
+      ['CR','コスタリカ','コスタリカ','Costa Rica',9.7,-83.8],
+      ['KM','コモロ','コモロ','Comoros',-11.6,43.3],
+      ['CO','コロンビア','コロンビア','Colombia',4.6,-74.3],
+      ['CG','コンゴ共和国','コンゴ共和国','Republic of the Congo',-0.2,15.8],
+      ['CD','コンゴ民主共和国','コンゴ民主共和国','Democratic Republic of the Congo',-4.0,21.8],
+      ['SA','サウジアラビア','サウジアラビア','Saudi Arabia',23.9,45.1],
+      ['WS','サモア','サモア','Samoa',-13.8,-172.1],
+      ['ST','サントメ・プリンシペ','サントメ・プリンシペ','Sao Tome and Principe',0.2,6.6],
+      ['ZM','ザンビア','ザンビア','Zambia',-13.1,27.8],
+      ['SM','サンマリノ','サンマリノ','San Marino',43.9,12.5],
+      ['SL','シエラレオネ','シエラレオネ','Sierra Leone',8.5,-11.8],
+      ['DJ','ジブチ','ジブチ','Djibouti',11.8,42.6],
+      ['JM','ジャマイカ','ジャマイカ','Jamaica',18.1,-77.3],
+      ['GE','ジョージア','ジョージア (国)','Georgia',42.3,43.4],
+      ['SY','シリア','シリア','Syria',34.8,39.0],
+      ['SG','シンガポール','シンガポール','Singapore',1.35,103.8],
+      ['ZW','ジンバブエ','ジンバブエ','Zimbabwe',-19.0,29.2],
+      ['CH','スイス','スイス','Switzerland',46.8,8.2],
+      ['SE','スウェーデン','スウェーデン','Sweden',60.1,18.6],
+      ['SD','スーダン','スーダン','Sudan',12.9,30.2],
+      ['ES','スペイン','スペイン','Spain',40.5,-3.7],
+      ['SR','スリナム','スリナム','Suriname',3.9,-56.0],
+      ['LK','スリランカ','スリランカ','Sri Lanka',7.9,80.8],
+      ['SK','スロバキア','スロバキア','Slovakia',48.7,19.7],
+      ['SI','スロベニア','スロベニア','Slovenia',46.2,15.0],
+      ['SC','セーシェル','セーシェル','Seychelles',-4.7,55.5],
+      ['GQ','赤道ギニア','赤道ギニア','Equatorial Guinea',1.7,10.3],
+      ['SN','セネガル','セネガル','Senegal',14.5,-14.5],
+      ['RS','セルビア','セルビア','Serbia',44.0,21.0],
+      ['KN','セントクリストファー・ネイビス','セントクリストファー・ネイビス','Saint Kitts and Nevis',17.4,-62.8],
+      ['VC','セントビンセント・グレナディーン','セントビンセント・グレナディーン','Saint Vincent and the Grenadines',13.0,-61.2],
+      ['LC','セントルシア','セントルシア','Saint Lucia',13.9,-61.0],
+      ['SO','ソマリア','ソマリア','Somalia',5.2,46.2],
+      ['SB','ソロモン諸島','ソロモン諸島','Solomon Islands',-9.6,160.2],
+      ['TH','タイ','タイ王国','Thailand',15.9,100.9],
+      ['KR','大韓民国（韓国）','大韓民国','South Korea',35.9,127.8],
+      ['TJ','タジキスタン','タジキスタン','Tajikistan',38.9,71.3],
+      ['TZ','タンザニア','タンザニア','Tanzania',-6.4,34.9],
+      ['CZ','チェコ','チェコ','Czechia',49.8,15.5],
+      ['TD','チャド','チャド','Chad',15.5,18.7],
+      ['CF','中央アフリカ','中央アフリカ共和国','Central African Republic',6.6,20.9],
+      ['CN','中華人民共和国（中国）','中華人民共和国','China',35.9,104.2],
+      ['TN','チュニジア','チュニジア','Tunisia',33.9,9.5],
+      ['KP','朝鮮民主主義人民共和国','朝鮮民主主義人民共和国','North Korea',40.3,127.5],
+      ['CL','チリ','チリ','Chile',-35.7,-71.5],
+      ['TV','ツバル','ツバル','Tuvalu',-7.1,177.6],
+      ['DK','デンマーク','デンマーク','Denmark',56.3,9.5],
+      ['DE','ドイツ','ドイツ','Germany',51.2,10.5],
+      ['TG','トーゴ','トーゴ','Togo',8.6,0.8],
+      ['DM','ドミニカ国','ドミニカ国','Dominica',15.4,-61.4],
+      ['DO','ドミニカ共和国','ドミニカ共和国','Dominican Republic',18.7,-70.2],
+      ['TT','トリニダード・トバゴ','トリニダード・トバゴ','Trinidad and Tobago',10.7,-61.2],
+      ['TM','トルクメニスタン','トルクメニスタン','Turkmenistan',39.0,59.6],
+      ['TR','トルコ','トルコ','Turkey',38.9,35.2],
+      ['TO','トンガ','トンガ','Tonga',-21.2,-175.2],
+      ['NG','ナイジェリア','ナイジェリア','Nigeria',9.1,8.7],
+      ['NR','ナウル','ナウル','Nauru',-0.5,166.9],
+      ['NA','ナミビア','ナミビア','Namibia',-22.6,17.1],
+      ['NI','ニカラグア','ニカラグア','Nicaragua',12.9,-85.2],
+      ['NE','ニジェール','ニジェール','Niger',17.6,8.1],
+      ['JP','日本','日本','Japan',36.2,138.2],
+      ['NZ','ニュージーランド','ニュージーランド','New Zealand',-40.9,174.9],
+      ['NP','ネパール','ネパール','Nepal',28.4,84.1],
+      ['NO','ノルウェー','ノルウェー','Norway',60.5,8.5],
+      ['BH','バーレーン','バーレーン','Bahrain',26.0,50.6],
+      ['HT','ハイチ','ハイチ','Haiti',19.0,-72.3],
+      ['PK','パキスタン','パキスタン','Pakistan',30.4,69.3],
+      ['PA','パナマ','パナマ','Panama',8.5,-80.8],
+      ['VU','バヌアツ','バヌアツ','Vanuatu',-15.4,166.9],
+      ['BS','バハマ','バハマ','Bahamas',25.0,-77.4],
+      ['PG','パプアニューギニア','パプアニューギニア','Papua New Guinea',-6.3,143.9],
+      ['PW','パラオ','パラオ','Palau',7.5,134.6],
+      ['PY','パラグアイ','パラグアイ','Paraguay',-23.4,-58.4],
+      ['BB','バルバドス','バルバドス','Barbados',13.2,-59.5],
+      ['HU','ハンガリー','ハンガリー','Hungary',47.2,19.5],
+      ['BD','バングラデシュ','バングラデシュ','Bangladesh',23.7,90.4],
+      ['TL','東ティモール','東ティモール','Timor-Leste',-8.9,125.7],
+      ['FJ','フィジー','フィジー','Fiji',-17.7,178.1],
+      ['PH','フィリピン','フィリピン','Philippines',12.9,121.8],
+      ['FI','フィンランド','フィンランド','Finland',61.9,25.7],
+      ['BT','ブータン','ブータン','Bhutan',27.5,90.4],
+      ['BR','ブラジル','ブラジル','Brazil',-14.2,-51.9],
+      ['FR','フランス','フランス','France',46.2,2.2],
+      ['BG','ブルガリア','ブルガリア','Bulgaria',42.7,25.5],
+      ['BF','ブルキナファソ','ブルキナファソ','Burkina Faso',12.2,-1.6],
+      ['BN','ブルネイ','ブルネイ','Brunei',4.5,114.7],
+      ['BI','ブルンジ','ブルンジ','Burundi',-3.4,29.9],
+      ['VN','ベトナム','ベトナム','Vietnam',14.1,108.3],
+      ['BJ','ベナン','ベナン','Benin',9.3,2.3],
+      ['VE','ベネズエラ','ベネズエラ','Venezuela',6.4,-66.6],
+      ['BY','ベラルーシ','ベラルーシ','Belarus',53.7,27.9],
+      ['BZ','ベリーズ','ベリーズ','Belize',17.2,-88.5],
+      ['PE','ペルー','ペルー','Peru',-9.2,-75.0],
+      ['BE','ベルギー','ベルギー','Belgium',50.5,4.5],
+      ['PL','ポーランド','ポーランド','Poland',51.9,19.1],
+      ['BA','ボスニア・ヘルツェゴビナ','ボスニア・ヘルツェゴビナ','Bosnia and Herzegovina',43.9,17.7],
+      ['BW','ボツワナ','ボツワナ','Botswana',-22.3,24.7],
+      ['BO','ボリビア','ボリビア','Bolivia',-16.3,-63.6],
+      ['PT','ポルトガル','ポルトガル','Portugal',39.4,-8.2],
+      ['HN','ホンジュラス','ホンジュラス','Honduras',15.2,-86.2],
+      ['MH','マーシャル諸島','マーシャル諸島','Marshall Islands',7.1,171.2],
+      ['MG','マダガスカル','マダガスカル','Madagascar',-18.8,46.9],
+      ['MW','マラウイ','マラウイ','Malawi',-13.3,34.3],
+      ['ML','マリ','マリ共和国','Mali',17.6,-4.0],
+      ['MT','マルタ','マルタ','Malta',35.9,14.4],
+      ['MY','マレーシア','マレーシア','Malaysia',4.2,101.9],
+      ['FM','ミクロネシア連邦','ミクロネシア連邦','Micronesia',7.4,150.6],
+      ['ZA','南アフリカ','南アフリカ共和国','South Africa',-30.6,22.9],
+      ['SS','南スーダン','南スーダン','South Sudan',6.9,31.3],
+      ['MM','ミャンマー','ミャンマー','Myanmar',21.9,95.9],
+      ['MX','メキシコ','メキシコ','Mexico',23.6,-102.6],
+      ['MU','モーリシャス','モーリシャス','Mauritius',-20.3,57.6],
+      ['MR','モーリタニア','モーリタニア','Mauritania',21.0,-10.9],
+      ['MZ','モザンビーク','モザンビーク','Mozambique',-18.7,35.5],
+      ['MC','モナコ','モナコ','Monaco',43.7,7.4],
+      ['MV','モルディブ','モルディブ','Maldives',3.2,73.2],
+      ['MD','モルドバ','モルドバ','Moldova',47.4,28.4],
+      ['MA','モロッコ','モロッコ','Morocco',31.8,-7.1],
+      ['MN','モンゴル','モンゴル国','Mongolia',46.9,103.8],
+      ['ME','モンテネグロ','モンテネグロ','Montenegro',42.7,19.4],
+      ['JO','ヨルダン','ヨルダン','Jordan',30.6,36.2],
+      ['LA','ラオス','ラオス','Laos',19.9,102.5],
+      ['LV','ラトビア','ラトビア','Latvia',56.9,24.6],
+      ['LT','リトアニア','リトアニア','Lithuania',55.2,23.9],
+      ['LY','リビア','リビア','Libya',26.3,17.2],
+      ['LI','リヒテンシュタイン','リヒテンシュタイン','Liechtenstein',47.2,9.6],
+      ['LR','リベリア','リベリア','Liberia',6.4,-9.4],
+      ['RO','ルーマニア','ルーマニア','Romania',45.9,25.0],
+      ['LU','ルクセンブルク','ルクセンブルク','Luxembourg',49.8,6.1],
+      ['RW','ルワンダ','ルワンダ','Rwanda',-1.9,29.9],
+      ['LS','レソト','レソト','Lesotho',-29.6,28.2],
+      ['LB','レバノン','レバノン','Lebanon',33.9,35.9],
+      ['RU','ロシア','ロシア','Russia',61.5,105.3]
+    ];
+
+    let countries = ALL_193_DATA.map(([code, jp, wikiTitle, en, lat, lon]) => ({
+      cca2: code,
+      jpName: jp,
+      wikiTitle: wikiTitle,
+      enName: en,
+      latlng: [lat, lon],
+      flag: codeToFlag(code),
+      temp: null,
+      weatherCode: null,
+      statusText: navigator.onLine ? '待機中' : 'オフライン'
+    })).sort((a, b) => a.jpName.localeCompare(b.jpName, 'ja'));
+
+    let selectedCode = null;
+
+    /* --- 4. 新着ニュース取得（世界のトップニュース＆各国ニュース） --- */
+    function renderNewsArticles(items, container) {
+      if (!items || items.length === 0) {
+        container.innerHTML = `<span style="color:#90a4ae;">該当する新着ニュースが見つかりませんでした。</span>`;
+        return;
+      }
+
+      container.innerHTML = items.map((item) => {
+        const d = new Date(item.pubDate.replace(' ', 'T') + 'Z');
+        const dateStr = isNaN(d.getTime())
+          ? item.pubDate
+          : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+        return `
+          <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="news-article">
+            <div class="news-article-title">${item.title}</div>
+            <div class="news-article-meta">
+              <span>🕒 ${dateStr}</span>
+              <span>記事を読む ↗</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    async function fetchRssNews(rssUrl) {
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      return data.items || [];
+    }
+
+    async function loadWorldTopNews() {
+      if (!navigator.onLine) {
+        newsListEl.innerHTML = `<span style="color:#90a4ae;">📴 オフラインのためニュースは取得できません</span>`;
+        return;
+      }
+      try {
+        // 日本語版の国際・世界トップニュースRSS
+        const worldRss = 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=ja&gl=JP&ceid=JP:ja';
+        const items = await fetchRssNews(worldRss);
+        if (selectedCode === null) {
+          renderNewsArticles(items, newsListEl);
+        }
+      } catch (e) {
+        if (selectedCode === null) {
+          newsListEl.innerHTML = `<span style="color:#ef9a9a;">⚠️ ニュースの取得に失敗しました</span>`;
+        }
+      }
+    }
+
+    async function fetchAndRenderCountryNews(c) {
+      const wikiTitle = encodeURIComponent(c.wikiTitle);
+      const newsUrl = `https://ja.wikipedia.org/wiki/${wikiTitle}`;
+      const tourismUrl = `https://ja.wikipedia.org/wiki/${wikiTitle}#観光`;
+      const geographyUrl = `https://ja.wikipedia.org/wiki/${wikiTitle}#地理`;
+
+      const [lat, lon] = c.latlng;
+      const earthUrl = `Earth.html?country=${encodeURIComponent(c.jpName)}&en=${encodeURIComponent(c.enName)}&code=${encodeURIComponent(c.cca2)}&lat=${lat}&lon=${lon}`;
+
+      newsListEl.innerHTML = `
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px; margin-bottom:10px;">
+          <a href="${earthUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-globe" style="grid-column: span 2; text-align:center;">
+            🌍 地球儀を開く（Earth.html）
+          </a>
+          <a href="${newsUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-news">
+            📰 Wikipedia概要
+          </a>
+          <a href="${tourismUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-tourism">
+            ✈️ 観光情報
+          </a>
+          <a href="${geographyUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-geo" style="grid-column: span 2;">
+            🗺️ ${c.jpName} の地理（Wikipedia）
+          </a>
+        </div>
+        <div style="color:#80cbc4; font-weight:bold; font-size:11.5px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+          <span>📡 ${c.jpName} の最新ニュース</span>
+          <button id="backToWorldNewsBtn" style="background:#15263d; border:1px solid #4fc3f7; color:#81d4fa; border-radius:4px; padding:2px 6px; font-size:10px; cursor:pointer;">世界トップへ戻る</button>
+        </div>
+        <div id="liveNewsContainer" style="color:#ffd54f; font-size:11px;">
+          最新ニュースを取得中...
+        </div>
+      `;
+
+      document.getElementById('backToWorldNewsBtn').addEventListener('click', () => {
+        selectedCode = null;
+        badgeEl.textContent = '世界トップ';
+        newsHeaderEl.textContent = '📡 世界の新着ニュース（国を選ぶとその国のニュースを表示）';
+        newsListEl.innerHTML = `<div style="color:#ffd54f; font-size:11px;">世界の新着ニュースを取得中...</div>`;
+        renderCountryList();
+        loadWorldTopNews();
+      });
+
+      const container = document.getElementById('liveNewsContainer');
+
+      if (!navigator.onLine) {
+        container.innerHTML = `<span style="color:#90a4ae;">📴 オフラインのため最新ニュースは取得できません</span>`;
+        return;
+      }
+
+      try {
+        const cleanName = c.jpName.replace(/（.*?）/g, '');
+        const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(cleanName)}&hl=ja&gl=JP&ceid=JP:ja`;
+        const items = await fetchRssNews(rssUrl);
+
+        if (selectedCode !== c.cca2) return;
+        renderNewsArticles(items, container);
+      } catch (err) {
+        if (selectedCode === c.cca2) {
+          container.innerHTML = `<span style="color:#ef9a9a;">⚠️ ニュースの取得に失敗しました（時間をおいて再試行してください）</span>`;
+        }
+      }
+    }
+
+    /* --- 5. 193カ国リスト＆天気一括取得 --- */
+    function formatCountryLabel(c) {
+      return `<span class="flag-mark">${c.flag}</span><span>${c.jpName}</span>`;
+    }
+
+    function weatherCodeToLabel(code) {
+      if (code === undefined || code === null) return navigator.onLine ? '取得中...' : 'オフライン';
+      if (code === 0) return '☀️ 快晴';
+      if (code <= 2) return '🌤️ 晴れ';
+      if (code === 3) return '☁️ 曇り';
+      if (code === 45 || code === 48) return '🌫️ 霧';
+      if ((code >= 51 && code <= 57) || (code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return '🌧️ 雨';
+      if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return '❄️ 雪';
+      if (code >= 95) return '⛈️ 雷雨';
+      return `🌡️ コード${code}`;
+    }
+
+    function renderCountryList() {
+      const keyword = filterInputEl.value.trim().toLowerCase();
+      const filtered = countries.filter((c) =>
+        c.jpName.toLowerCase().includes(keyword) ||
+        c.enName.toLowerCase().includes(keyword) ||
+        c.cca2.toLowerCase().includes(keyword)
+      );
+
+      countryListEl.innerHTML = filtered.map((c) => {
+        const activeClass = c.cca2 === selectedCode ? 'active' : '';
+        const weatherText = c.temp !== null
+          ? `${weatherCodeToLabel(c.weatherCode)} ${c.temp.toFixed(1)}℃`
+          : c.statusText;
+        return `
+          <div class="country-item ${activeClass}" data-code="${c.cca2}">
+            <span class="country-name">${formatCountryLabel(c)}</span>
+            <span class="country-weather" id="weather-${c.cca2}">${weatherText}</span>
+          </div>
+        `;
+      }).join('');
+
+      countryListEl.querySelectorAll('.country-item').forEach((el) => {
+        el.addEventListener('click', () => {
+          const code = el.getAttribute('data-code');
+          const target = countries.find((x) => x.cca2 === code);
+          if (target) selectCountry(target);
+        });
+      });
+    }
+
+    function updateCountryWeatherDOM(c) {
+      const el = document.getElementById(`weather-${c.cca2}`);
+      if (!el) return;
+      el.textContent = c.temp !== null
+        ? `${weatherCodeToLabel(c.weatherCode)} ${c.temp.toFixed(1)}℃`
+        : c.statusText;
+    }
+
+    async function fetchWeatherForCountry(c) {
+      if (!navigator.onLine) {
+        c.statusText = 'オフライン';
+        return;
+      }
+      const [lat, lon] = c.latlng;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        c.temp = data.current?.temperature_2m ?? null;
+        c.weatherCode = data.current?.weather_code ?? null;
+        c.statusText = '完了';
+      } catch (e) {
+        c.statusText = '未取得';
+      }
+    }
+
+    async function selectCountry(c) {
+      selectedCode = c.cca2;
+      badgeEl.innerHTML = `${c.flag} ${c.jpName}`;
+      renderCountryList();
+
+      if (c.temp === null && navigator.onLine) {
+        await fetchWeatherForCountry(c);
+        updateCountryWeatherDOM(c);
+      }
+
+      const weatherSummary = c.temp !== null
+        ? `${weatherCodeToLabel(c.weatherCode)} / ${c.temp.toFixed(1)}℃`
+        : c.statusText;
+
+      newsHeaderEl.innerHTML = `🔗 ${c.flag} ${c.jpName}（${weatherSummary}）`;
+      fetchAndRenderCountryNews(c);
+    }
+
+    async function init193Countries() {
+      renderCountryList();
+
+      if (!navigator.onLine) {
+        loadStatusEl.textContent = `📴 オフライン：全 ${countries.length} カ国リスト表示中`;
+        return;
+      }
+
+      // 50カ国ずつまとめて一括取得（高速化＆DOM軽量化）
+      const chunkSize = 50;
+      let loadedCount = 0;
+
+      for (let i = 0; i < countries.length; i += chunkSize) {
+        if (!navigator.onLine) {
+          loadStatusEl.textContent = `📴 通信切断を検知（${loadedCount} / ${countries.length} カ国まで取得済み）`;
+          break;
+        }
+        const chunk = countries.slice(i, i + chunkSize);
+        const lats = chunk.map((c) => c.latlng[0]).join(',');
+        const lons = chunk.map((c) => c.latlng[1]).join(',');
+
+        loadStatusEl.textContent = `天気一括取得中: ${loadedCount + 1}〜${Math.min(i + chunkSize, countries.length)} / ${countries.length} カ国...`;
+
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const results = await res.json();
+          const list = Array.isArray(results) ? results : [results];
+
+          chunk.forEach((c, idx) => {
+            const item = list[idx];
+            if (item && item.current) {
+              c.temp = item.current.temperature_2m ?? null;
+              c.weatherCode = item.current.weather_code ?? null;
+              c.statusText = '完了';
+            } else {
+              c.statusText = '未取得';
+            }
+            updateCountryWeatherDOM(c);
+          });
+        } catch (err) {
+          chunk.forEach((c) => {
+            c.statusText = '未取得';
+            updateCountryWeatherDOM(c);
+          });
+        }
+        loadedCount += chunk.length;
+      }
+
+      if (navigator.onLine) {
+        loadStatusEl.textContent = `✅ 全 ${countries.length} カ国の天気読み込み完了`;
+      }
+    }
+
+    window.addEventListener('offline', () => {
+      loadStatusEl.textContent = `📴 オフライン（惑星・タイマー・全${countries.length}カ国リスト動作中）`;
+    });
+
+    window.addEventListener('online', () => {
+      loadStatusEl.textContent = `🌐 オンライン復帰：天気・ニュースを更新中...`;
+      init193Countries();
+      if (selectedCode === null) loadWorldTopNews();
+    });
+
+    filterInputEl.addEventListener('input', renderCountryList);
+    init193Countries();
+    loadWorldTopNews();
+  </script>
+</body>
+</html>
