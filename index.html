@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2028 Countdown, 3D Orbit Planets &amp; UTC Groups</title>
+  <title>2028 Countdown, 3D Orbit Planets &amp; All UTC Groups</title>
   <style>
     :root {
       --bg: #050b16;
@@ -158,7 +158,7 @@
   <div class="wrap">
     <section class="hero">
       <div>
-        <div class="sub">2028年まで カウントダウン（UTC基準・無人島＆複数オフセット対応）</div>
+        <div class="sub">2028年まで カウントダウン（UTC基準・全UTCオフセット網羅）</div>
         <div class="countdown" id="mainCountdown">2028年まで あと 計算開始...</div>
         <div class="sub" id="utcNow"></div>
         <div class="actions">
@@ -182,7 +182,7 @@
     <section class="panel">
       <div class="toolbar">
         <strong id="countLabel">UTCグループ一覧</strong>
-        <input id="searchInput" type="search" placeholder="国名・無人島・UTC検索（例: ベーカー島, +8:30, キリバス）">
+        <input id="searchInput" type="search" placeholder="国名・地域・UTC検索（例: +13:45, チャタム, キリバス）">
         <button id="multiOnlyBtn" type="button">複数TZ国のみ: OFF</button>
         <button id="emptyToggleBtn" type="button">空枠表示: ON</button>
       </div>
@@ -206,10 +206,24 @@
 
   <script>
     const TARGET_UTC_MS = Date.UTC(2028, 0, 1, 0, 0, 0);
-    const EXTRA_OFFSETS = [-12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1, 0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.5, 8.75, 9, 9.5, 10, 10.5, 11, 12, 12.75, 13, 14];
+
+    // 世界の全UTCオフセット（標準時＋夏時間＋歴史的・特殊枠 41種）
+    const ALL_UTC_OFFSETS = [
+      -12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2.5, -2, -1,
+      0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.5, 8.75,
+      9, 9.5, 10, 10.5, 11, 11.5, 12, 12.75, 13, 13.75, 14
+    ];
+
     const OFFSET_NOTES = new Map([
-      [-12, "無人島（ベーカー島・ハウランド島など／AoE）"],
-      [8.5, "現在の常用国なし（旧・北朝鮮標準時 2015–2018）"]
+      [-12, "無人島（ベーカー島・ハウランド島／AoE）"],
+      [-9.5, "マルキーズ諸島（仏領ポリネシア）"],
+      [-2.5, "ニューファンドランド夏時間（カナダ）"],
+      [8.5, "現在の常用国なし（旧・北朝鮮標準時 2015–2018）"],
+      [8.75, "ユークラ時間（西オーストラリア州南東部・非公式）"],
+      [10.5, "ロード・ハウ島（豪・標準時）"],
+      [11.5, "旧ノーフォーク島標準時（2015年まで使用）"],
+      [12.75, "チャタム諸島（NZ・標準時）"],
+      [13.75, "チャタム諸島（NZ・夏時間）"]
     ]);
 
     const PLANETS_3D = [
@@ -309,18 +323,18 @@
 
     const UN_193 = [
       ["AF","アフガニスタン",[4.5]],["AL","アルバニア",[1]],["DZ","アルジェリア",[1]],["AD","アンドラ",[1]],["AO","アンゴラ",[1]],
-      ["AG","アンティグア・バーブーダ",[-4]],["AR","アルゼンチン",[-3]],["AM","アルメニア",[4]],["AU","オーストラリア",[8, 9.5, 10]],["AT","オーストリア",[1]],
+      ["AG","アンティグア・バーブーダ",[-4]],["AR","アルゼンチン",[-3]],["AM","アルメニア",[4]],["AU","オーストラリア",[8, 8.75, 9.5, 10, 10.5]],["AT","オーストリア",[1]],
       ["AZ","アゼルバイジャン",[4]],["BS","バハマ",[-5]],["BH","バーレーン",[3]],["BD","バングラデシュ",[6]],["BB","バルバドス",[-4]],
       ["BY","ベラルーシ",[3]],["BE","ベルギー",[1]],["BZ","ベリーズ",[-6]],["BJ","ベナン",[1]],["BT","ブータン",[6]],
       ["BO","ボリビア",[-4]],["BA","ボスニア・ヘルツェゴビナ",[1]],["BW","ボツワナ",[2]],["BR","ブラジル",[-5, -4, -3, -2]],["BN","ブルネイ",[8]],
       ["BG","ブルガリア",[2]],["BF","ブルキナファソ",[0]],["BI","ブルンジ",[2]],["CV","カーボベルデ",[-1]],["KH","カンボジア",[7]],
-      ["CM","カメルーン",[1]],["CA","カナダ",[-8, -7, -6, -5, -4, -3.5]],["CF","中央アフリカ",[1]],["TD","チャド",[1]],["CL","チリ",[-6, -4]],
+      ["CM","カメルーン",[1]],["CA","カナダ",[-8, -7, -6, -5, -4, -3.5, -2.5]],["CF","中央アフリカ",[1]],["TD","チャド",[1]],["CL","チリ",[-6, -4]],
       ["CN","中国",[8]],["CO","コロンビア",[-5]],["KM","コモロ",[3]],["CG","コンゴ共和国",[1]],["CD","コンゴ民主共和国",[1, 2]],
       ["CR","コスタリカ",[-6]],["CI","コートジボワール",[0]],["HR","クロアチア",[1]],["CU","キューバ",[-5]],["CY","キプロス",[2]],
       ["CZ","チェコ",[1]],["DK","デンマーク",[1]],["DJ","ジブチ",[3]],["DM","ドミニカ国",[-4]],["DO","ドミニカ共和国",[-4]],
       ["EC","エクアドル",[-6, -5]],["EG","エジプト",[2]],["SV","エルサルバドル",[-6]],["GQ","赤道ギニア",[1]],["ER","エリトリア",[3]],
       ["EE","エストニア",[2]],["SZ","エスワティニ",[2]],["ET","エチオピア",[3]],["FJ","フィジー",[12]],["FI","フィンランド",[2]],
-      ["FR","フランス",[-10, -4, -3, 0, 1, 3, 4, 11, 12]],["GA","ガボン",[1]],["GM","ガンビア",[0]],["GE","ジョージア",[4]],["DE","ドイツ",[1]],
+      ["FR","フランス",[-10, -9.5, -4, -3, 0, 1, 3, 4, 11, 12]],["GA","ガボン",[1]],["GM","ガンビア",[0]],["GE","ジョージア",[4]],["DE","ドイツ",[1]],
       ["GH","ガーナ",[0]],["GR","ギリシャ",[2]],["GD","グレナダ",[-4]],["GT","グアテマラ",[-6]],["GN","ギニア",[0]],
       ["GW","ギニアビサウ",[0]],["GY","ガイアナ",[-4]],["HT","ハイチ",[-5]],["HN","ホンジュラス",[-6]],["HU","ハンガリー",[1]],
       ["IS","アイスランド",[0]],["IN","インド",[5.5]],["ID","インドネシア",[7, 8, 9]],["IR","イラン",[3.5]],["IQ","イラク",[3]],
@@ -332,7 +346,7 @@
       ["MV","モルディブ",[5]],["ML","マリ",[0]],["MT","マルタ",[1]],["MH","マーシャル諸島",[12]],["MR","モーリタニア",[0]],
       ["MU","モーリシャス",[4]],["MX","メキシコ",[-8, -7, -6]],["FM","ミクロネシア",[10, 11]],["MC","モナコ",[1]],["MN","モンゴル",[7, 8]],
       ["ME","モンテネグロ",[1]],["MA","モロッコ",[1]],["MZ","モザンビーク",[2]],["MM","ミャンマー",[6.5]],["NA","ナミビア",[2]],
-      ["NR","ナウル",[12]],["NP","ネパール",[5.75]],["NL","オランダ",[-4, 1]],["NZ","ニュージーランド",[-11, 12, 13]],["NI","ニカラグア",[-6]],
+      ["NR","ナウル",[12]],["NP","ネパール",[5.75]],["NL","オランダ",[-4, 1]],["NZ","ニュージーランド",[-11, 12, 12.75, 13, 13.75]],["NI","ニカラグア",[-6]],
       ["NE","ニジェール",[1]],["NG","ナイジェリア",[1]],["MK","北マケドニア",[1]],["NO","ノルウェー",[1]],["OM","オマーン",[4]],
       ["PK","パキスタン",[5]],["PW","パラオ",[9]],["PA","パナマ",[-5]],["PG","パプアニューギニア",[10, 11]],["PY","パラグアイ",[-4]],
       ["PE","ペルー",[-5]],["PH","フィリピン",[8]],["PL","ポーランド",[1]],["PT","ポルトガル",[-1, 0]],["QA","カタール",[3]],
@@ -343,19 +357,22 @@
       ["LK","スリランカ",[5.5]],["SD","スーダン",[2]],["SR","スリナム",[-3]],["SE","スウェーデン",[1]],["CH","スイス",[1]],["SY","シリア",[3]],
       ["TJ","タジキスタン",[5]],["TZ","タンザニア",[3]],["TH","タイ",[7]],["TL","東ティモール",[9]],["TG","トーゴ",[0]],["TO","トンガ",[13]],
       ["TT","トリニダード・トバゴ",[-4]],["TN","チュニジア",[1]],["TR","トルコ",[3]],["TM","トルクメニスタン",[5]],["TV","ツバル",[12]],
-      ["UG","ウガンダ",[3]],["UA","ウクライナ",[2]],["AE","UAE",[4]],["GB","イギリス",[-8, -5, -4, -2, 0, 6]],["US","アメリカ",[-10, -9, -8, -7, -6, -5, -4, 10, 12]],["UY","ウルグアイ",[-3]],
+      ["UG","ウガンダ",[3]],["UA","ウクライナ",[2]],["AE","UAE",[4]],["GB","イギリス",[-8, -5, -4, -2, 0, 6]],["US","アメリカ",[-12, -10, -9, -8, -7, -6, -5, -4, 10, 12]],["UY","ウルグアイ",[-3]],
       ["UZ","ウズベキスタン",[5]],["VU","バヌアツ",[11]],["VE","ベネズエラ",[-4]],["VN","ベトナム",[7]],["YE","イエメン",[3]],["ZM","ザンビア",[2]],
       ["ZW","ジンバブエ",[2]]
     ];
 
     const TERRITORY_ENTRIES = [
-      ["UM-BK", "ベーカー島（無人島・米領）", [-12], true, "米領小離島（Anywhere on Earth）"],
-      ["UM-HQ", "ハウランド島（無人島・米領）", [-12], true, "米領小離島（Anywhere on Earth）"]
+      ["UM-BK", "ベーカー島（無人島・米領）", [-12], "us", "米領小離島（Anywhere on Earth）"],
+      ["UM-HQ", "ハウランド島（無人島・米領）", [-12], "us", "米領小離島（Anywhere on Earth）"],
+      ["PF-MQ", "マルキーズ諸島（仏領ポリネシア）", [-9.5], "pf", "フランス海外準県"],
+      ["AU-LH", "ロード・ハウ島（豪領）", [10.5, 11], "au", "通常時 UTC+10:30 / 夏時間 UTC+11"],
+      ["NZ-CH", "チャタム諸島（NZ領）", [12.75, 13.75], "nz", "通常時 UTC+12:45 / 夏時間 UTC+13:45"]
     ];
 
     const ALL_ENTRIES = [
-      ...UN_193.map(([code, name, offsets]) => ({ code, name, offsets, isTerritory: false, note: "" })),
-      ...TERRITORY_ENTRIES.map(([code, name, offsets, isTerritory, note]) => ({ code, name, offsets, isTerritory, note }))
+      ...UN_193.map(([code, name, offsets]) => ({ code, name, offsets, flagIso: code.toLowerCase(), isTerritory: false, note: "" })),
+      ...TERRITORY_ENTRIES.map(([code, name, offsets, flagIso, note]) => ({ code, name, offsets, flagIso, isTerritory: true, note }))
     ];
     const ENTRY_MAP = new Map(ALL_ENTRIES.map(e => [e.code, e]));
 
@@ -371,9 +388,9 @@
       return `UTC${sign}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
     }
 
-    function buildGroups(entries, extraOffsets = []) {
+    function buildGroups(entries, allOffsets = []) {
       const map = new Map();
-      for (const off of extraOffsets) map.set(off, []);
+      for (const off of allOffsets) map.set(off, []);
       for (const entry of entries) {
         for (const offset of entry.offsets) {
           if (!map.has(offset)) map.set(offset, []);
@@ -386,7 +403,7 @@
       return [...map.entries()].sort((a, b) => a[0] - b[0]);
     }
 
-    const ALL_GROUPS = buildGroups(ALL_ENTRIES, EXTRA_OFFSETS);
+    const ALL_GROUPS = buildGroups(ALL_ENTRIES, ALL_UTC_OFFSETS);
     const groupsGrid = document.getElementById("groupsGrid");
     let multiOnly = false;
     let showEmpty = true;
@@ -398,9 +415,8 @@
     const modalMetaEl = document.getElementById("modalMeta");
     const modalTzListEl = document.getElementById("modalTzList");
 
-    function flagUrl(code) {
-      const iso = code.startsWith("UM-") ? "us" : code.toLowerCase();
-      return `https://flagcdn.com/w80/${iso}.png`;
+    function flagUrl(entry, size = 40) {
+      return `https://flagcdn.com/w${size}/${entry.flagIso}.png`;
     }
 
     function fmt(ms) {
@@ -425,7 +441,7 @@
       const item = ENTRY_MAP.get(code);
       if (!item) return;
       activeCountryCode = code;
-      modalFlagEl.src = flagUrl(code);
+      modalFlagEl.src = flagUrl(item, 80);
       modalFlagEl.alt = item.name;
       modalTitleEl.textContent = `${item.name} (${code})`;
       const noteText = item.note ? ` / ${item.note}` : "";
@@ -464,7 +480,7 @@
         .filter(([, matched]) => matched !== null);
 
       const entryCount = filtered.reduce((sum, [, c]) => sum + c.length, 0);
-      document.getElementById("countLabel").textContent = `UTCグループ ${filtered.length}件（延べ ${entryCount}件）`;
+      document.getElementById("countLabel").textContent = `全UTCグループ ${filtered.length}件（延べ ${entryCount}件）`;
 
       groupsGrid.innerHTML = filtered.map(([offset, entries]) => {
         const key = offsetKey(offset);
@@ -474,9 +490,9 @@
               const isMulti = entry.offsets.length > 1;
               const multiNote = isMulti ? ` (${entry.offsets.length}TZ)` : "";
               const cls = ["flag-chip", isMulti ? "multi" : "", entry.isTerritory ? "territory" : ""].filter(Boolean).join(" ");
-              return `<button type="button" class="${cls}" data-code="${entry.code}" title="${entry.name}: ${entry.offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="${flagUrl(entry.code)}" alt="${entry.name}" loading="lazy">${entry.name}${multiNote}</button>`;
+              return `<button type="button" class="${cls}" data-code="${entry.code}" title="${entry.name}: ${entry.offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="${flagUrl(entry, 40)}" alt="${entry.name}" loading="lazy">${entry.name}${multiNote}</button>`;
             }).join("")
-          : `<span class="empty-note">${note || "該当国なし（オフセット枠）"}</span>`;
+          : `<span class="empty-note">${note || "該当なし（オフセット枠）"}</span>`;
         const noteLine = note && entries.length ? `<div class="empty-note">${note}</div>` : "";
         return `<div class="card" data-offset="${offset}"><div class="group-head"><span class="utc-label">${formatOffset(offset)}</span><span class="sub">${entries.length}件</span></div><div class="timer" id="g-${key}">--</div>${noteLine}<div class="flags">${chips}</div></div>`;
       }).join("");
