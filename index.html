@@ -105,6 +105,10 @@
       border-color: rgba(56, 189, 248, 0.65);
       background: rgba(56, 189, 248, 0.14);
     }
+    .flag-chip.territory {
+      border-style: dashed;
+      border-color: rgba(251, 191, 36, 0.65);
+    }
     .flag-img { width: 22px; height: 15px; object-fit: cover; border-radius: 3px; background: #1e293b; pointer-events: none; }
     .empty-note { color: var(--muted); font-size: 0.8rem; }
     .modal-backdrop {
@@ -154,7 +158,7 @@
   <div class="wrap">
     <section class="hero">
       <div>
-        <div class="sub">2028年まで カウントダウン（UTC基準・複数オフセット対応）</div>
+        <div class="sub">2028年まで カウントダウン（UTC基準・無人島＆複数オフセット対応）</div>
         <div class="countdown" id="mainCountdown">2028年まで あと 計算開始...</div>
         <div class="sub" id="utcNow"></div>
         <div class="actions">
@@ -178,7 +182,7 @@
     <section class="panel">
       <div class="toolbar">
         <strong id="countLabel">UTCグループ一覧</strong>
-        <input id="searchInput" type="search" placeholder="国名・コード・UTC検索（例: JP, +8:30, キリバス）">
+        <input id="searchInput" type="search" placeholder="国名・無人島・UTC検索（例: ベーカー島, +8:30, キリバス）">
         <button id="multiOnlyBtn" type="button">複数TZ国のみ: OFF</button>
         <button id="emptyToggleBtn" type="button">空枠表示: ON</button>
       </div>
@@ -203,6 +207,10 @@
   <script>
     const TARGET_UTC_MS = Date.UTC(2028, 0, 1, 0, 0, 0);
     const EXTRA_OFFSETS = [-12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1, 0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.5, 8.75, 9, 9.5, 10, 10.5, 11, 12, 12.75, 13, 14];
+    const OFFSET_NOTES = new Map([
+      [-12, "無人島（ベーカー島・ハウランド島など／AoE）"],
+      [8.5, "現在の常用国なし（旧・北朝鮮標準時 2015–2018）"]
+    ]);
 
     const PLANETS_3D = [
       { name: "水星", rx: 78, ry: 22, speed: 0.024, size: 5.5, c1: "#e5e7eb", c2: "#4b5563", phase: 0.4 },
@@ -340,7 +348,16 @@
       ["ZW","ジンバブエ",[2]]
     ];
 
-    const COUNTRY_MAP = new Map(UN_193.map(([code, name, offsets]) => [code, { code, name, offsets }]));
+    const TERRITORY_ENTRIES = [
+      ["UM-BK", "ベーカー島（無人島・米領）", [-12], true, "米領小離島（Anywhere on Earth）"],
+      ["UM-HQ", "ハウランド島（無人島・米領）", [-12], true, "米領小離島（Anywhere on Earth）"]
+    ];
+
+    const ALL_ENTRIES = [
+      ...UN_193.map(([code, name, offsets]) => ({ code, name, offsets, isTerritory: false, note: "" })),
+      ...TERRITORY_ENTRIES.map(([code, name, offsets, isTerritory, note]) => ({ code, name, offsets, isTerritory, note }))
+    ];
+    const ENTRY_MAP = new Map(ALL_ENTRIES.map(e => [e.code, e]));
 
     function offsetKey(offset) {
       return String(offset).replace("-", "m").replace(".", "_");
@@ -354,23 +371,22 @@
       return `UTC${sign}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
     }
 
-    function buildGroups(list, extraOffsets = []) {
+    function buildGroups(entries, extraOffsets = []) {
       const map = new Map();
       for (const off of extraOffsets) map.set(off, []);
-      for (const [code, name, offsets] of list) {
-        const listOffsets = Array.isArray(offsets) ? offsets : [offsets];
-        for (const offset of listOffsets) {
+      for (const entry of entries) {
+        for (const offset of entry.offsets) {
           if (!map.has(offset)) map.set(offset, []);
           const arr = map.get(offset);
-          if (!arr.some(item => item[0] === code)) {
-            arr.push([code, name, listOffsets]);
+          if (!arr.some(item => item.code === entry.code)) {
+            arr.push(entry);
           }
         }
       }
       return [...map.entries()].sort((a, b) => a[0] - b[0]);
     }
 
-    const ALL_GROUPS = buildGroups(UN_193, EXTRA_OFFSETS);
+    const ALL_GROUPS = buildGroups(ALL_ENTRIES, EXTRA_OFFSETS);
     const groupsGrid = document.getElementById("groupsGrid");
     let multiOnly = false;
     let showEmpty = true;
@@ -382,6 +398,11 @@
     const modalMetaEl = document.getElementById("modalMeta");
     const modalTzListEl = document.getElementById("modalTzList");
 
+    function flagUrl(code) {
+      const iso = code.startsWith("UM-") ? "us" : code.toLowerCase();
+      return `https://flagcdn.com/w80/${iso}.png`;
+    }
+
     function fmt(ms) {
       const abs = Math.max(0, Math.floor(ms / 1000));
       const d = Math.floor(abs / 86400), h = Math.floor((abs % 86400) / 3600), m = Math.floor((abs % 3600) / 60), s = abs % 60;
@@ -390,7 +411,7 @@
 
     function renderModalTimers(now) {
       if (!activeCountryCode) return;
-      const item = COUNTRY_MAP.get(activeCountryCode);
+      const item = ENTRY_MAP.get(activeCountryCode);
       if (!item) return;
       const rows = modalTzListEl.querySelectorAll("[data-offset]");
       for (const row of rows) {
@@ -401,13 +422,14 @@
     }
 
     function openCountryModal(code) {
-      const item = COUNTRY_MAP.get(code);
+      const item = ENTRY_MAP.get(code);
       if (!item) return;
       activeCountryCode = code;
-      modalFlagEl.src = `https://flagcdn.com/w80/${code.toLowerCase()}.png`;
+      modalFlagEl.src = flagUrl(code);
       modalFlagEl.alt = item.name;
       modalTitleEl.textContent = `${item.name} (${code})`;
-      modalMetaEl.textContent = `所属タイムゾーン: ${item.offsets.length}件（${item.offsets.map(formatOffset).join(", ")}）`;
+      const noteText = item.note ? ` / ${item.note}` : "";
+      modalMetaEl.textContent = `所属タイムゾーン: ${item.offsets.length}件（${item.offsets.map(formatOffset).join(", ")}）${noteText}`;
       modalTzListEl.innerHTML = item.offsets.map(offset =>
         `<div class="tz-row" data-offset="${offset}"><strong>${formatOffset(offset)}</strong><span class="timer">--</span></div>`
       ).join("");
@@ -423,15 +445,15 @@
     function renderGroups(filter = "") {
       const q = filter.trim().toLowerCase();
       const filtered = ALL_GROUPS
-        .map(([offset, countries]) => {
+        .map(([offset, entries]) => {
           const utcStr = formatOffset(offset).toLowerCase();
           const utcMatch = Boolean(q) && utcStr.includes(q);
-          const matched = countries.filter(([code, name, offsets]) => {
-            if (multiOnly && offsets.length <= 1) return false;
+          const matched = entries.filter(entry => {
+            if (multiOnly && entry.offsets.length <= 1) return false;
             if (!q || utcMatch) return true;
-            return code.toLowerCase().includes(q) || name.toLowerCase().includes(q);
+            return entry.code.toLowerCase().includes(q) || entry.name.toLowerCase().includes(q);
           });
-          if (countries.length === 0) {
+          if (entries.length === 0) {
             if (!showEmpty || multiOnly) return [offset, null];
             if (q && !utcMatch) return [offset, null];
             return [offset, []];
@@ -442,18 +464,21 @@
         .filter(([, matched]) => matched !== null);
 
       const entryCount = filtered.reduce((sum, [, c]) => sum + c.length, 0);
-      document.getElementById("countLabel").textContent = `UTCグループ ${filtered.length}件（延べ ${entryCount}カ国）`;
+      document.getElementById("countLabel").textContent = `UTCグループ ${filtered.length}件（延べ ${entryCount}件）`;
 
-      groupsGrid.innerHTML = filtered.map(([offset, countries]) => {
+      groupsGrid.innerHTML = filtered.map(([offset, entries]) => {
         const key = offsetKey(offset);
-        const chips = countries.length
-          ? countries.map(([code, name, offsets]) => {
-              const isMulti = offsets.length > 1;
-              const multiNote = isMulti ? ` (${offsets.length}TZ)` : "";
-              return `<button type="button" class="flag-chip${isMulti ? " multi" : ""}" data-code="${code}" title="${name}: ${offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy">${name}${multiNote}</button>`;
+        const note = OFFSET_NOTES.get(offset);
+        const chips = entries.length
+          ? entries.map(entry => {
+              const isMulti = entry.offsets.length > 1;
+              const multiNote = isMulti ? ` (${entry.offsets.length}TZ)` : "";
+              const cls = ["flag-chip", isMulti ? "multi" : "", entry.isTerritory ? "territory" : ""].filter(Boolean).join(" ");
+              return `<button type="button" class="${cls}" data-code="${entry.code}" title="${entry.name}: ${entry.offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="${flagUrl(entry.code)}" alt="${entry.name}" loading="lazy">${entry.name}${multiNote}</button>`;
             }).join("")
-          : `<span class="empty-note">該当国なし（オフセット枠）</span>`;
-        return `<div class="card" data-offset="${offset}"><div class="group-head"><span class="utc-label">${formatOffset(offset)}</span><span class="sub">${countries.length}カ国</span></div><div class="timer" id="g-${key}">--</div><div class="flags">${chips}</div></div>`;
+          : `<span class="empty-note">${note || "該当国なし（オフセット枠）"}</span>`;
+        const noteLine = note && entries.length ? `<div class="empty-note">${note}</div>` : "";
+        return `<div class="card" data-offset="${offset}"><div class="group-head"><span class="utc-label">${formatOffset(offset)}</span><span class="sub">${entries.length}件</span></div><div class="timer" id="g-${key}">--</div>${noteLine}<div class="flags">${chips}</div></div>`;
       }).join("");
       updateTimers();
     }
