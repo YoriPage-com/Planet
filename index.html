@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2028 Countdown, Planets, Globe &amp; 193 Flags</title>
+  <title>2028 Countdown, 3D Orbit Planets, Globe &amp; 193 Flags</title>
   <style>
     :root {
-      --bg: #07111f;
-      --panel: #0f1e34;
-      --panel-2: #162a47;
+      --bg: #050b16;
+      --panel: #0e1c31;
+      --panel-2: #152946;
       --text: #e6eef8;
       --muted: #9fb3c8;
       --accent: #38bdf8;
@@ -18,12 +18,12 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: radial-gradient(circle at top, #122642 0%, var(--bg) 65%);
+      background: radial-gradient(circle at top, #132847 0%, var(--bg) 68%);
       color: var(--text);
       min-height: 100vh;
       padding: 20px;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .wrap { max-width: 1140px; margin: 0 auto; display: grid; gap: 18px; }
     .hero {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -51,20 +51,24 @@
       font-size: 0.9rem;
     }
     button { cursor: pointer; font-weight: 600; }
-    canvas { border-radius: 50%; background: #081526; box-shadow: 0 0 32px rgba(56, 189, 248, 0.18); }
+    button:hover { border-color: var(--accent); }
+    #globe { border-radius: 50%; background: #081526; box-shadow: 0 0 32px rgba(56, 189, 248, 0.2); }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 16px;
     }
-    .section-title { font-size: 1rem; font-weight: 700; margin: 0 0 10px; }
-    .planets-row { display: flex; gap: 12px; overflow-x: auto; align-items: flex-end; padding-bottom: 4px; }
-    .planet-item { min-width: 82px; display: grid; justify-items: center; gap: 6px; }
-    .planet-orb { border-radius: 50%; box-shadow: inset -6px -6px 12px rgba(0,0,0,0.6), 0 0 12px rgba(255,255,255,0.08); }
-    .planet-label {
-      font-size: 0.78rem; font-weight: 700; padding: 2px 8px;
-      border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--border);
+    .section-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .section-title { font-size: 1rem; font-weight: 700; margin: 0; }
+    #orbitCanvas {
+      width: 100%;
+      max-width: 1100px;
+      height: 400px;
+      display: block;
+      border-radius: 14px;
+      background: radial-gradient(circle at center, #0e1d36 0%, #050a14 78%);
+      border: 1px solid var(--border);
     }
     .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
@@ -83,6 +87,7 @@
     @media (max-width: 720px) {
       .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
       .actions { justify-content: center; }
+      #orbitCanvas { height: 300px; }
     }
   </style>
 </head>
@@ -95,15 +100,21 @@
         <div class="sub" id="utcNow"></div>
         <div class="actions">
           <button id="copyBtn" type="button">2028カウントをコピー</button>
-          <button id="spinBtn" type="button">地球儀の回転: ON</button>
+          <button id="globeSpinBtn" type="button">地球儀の回転: ON</button>
         </div>
       </div>
       <canvas id="globe" width="170" height="170"></canvas>
     </section>
 
     <section class="panel">
-      <h2 class="section-title">惑星ラインナップ</h2>
-      <div class="planets-row" id="planetsRow"></div>
+      <div class="section-top">
+        <h2 class="section-title">3D公転する惑星たち（太陽・水星〜冥王星）</h2>
+        <div class="actions" style="margin:0">
+          <button id="orbitToggleBtn" type="button">公転: ON</button>
+          <button id="labelToggleBtn" type="button">ラベル: ON</button>
+        </div>
+      </div>
+      <canvas id="orbitCanvas" width="1100" height="400"></canvas>
     </section>
 
     <section class="panel">
@@ -118,21 +129,103 @@
   <script>
     const TARGET_UTC_MS = Date.UTC(2028, 0, 1, 0, 0, 0);
 
-    const PLANETS = [
-      { name: "太陽", size: 50, bg: "radial-gradient(circle at 35% 35%, #fff7b2, #f59e0b 60%, #b45309)" },
-      { name: "水星", size: 18, bg: "radial-gradient(circle at 30% 30%, #e5e7eb, #9ca3af 65%, #4b5563)" },
-      { name: "金星", size: 24, bg: "radial-gradient(circle at 30% 30%, #fef3c7, #eab308 65%, #92400e)" },
-      { name: "地球", size: 26, bg: "radial-gradient(circle at 30% 30%, #7dd3fc, #2563eb 60%, #1e3a8a)" },
-      { name: "火星", size: 22, bg: "radial-gradient(circle at 30% 30%, #fdba74, #dc2626 65%, #7f1d1d)" },
-      { name: "木星", size: 42, bg: "linear-gradient(180deg, #d6b48a, #a16207 45%, #f5deb3 65%, #78350f)" },
-      { name: "土星", size: 36, bg: "radial-gradient(circle at 35% 35%, #fde68a, #ca8a04 70%, #713f12)" },
-      { name: "天王星", size: 28, bg: "radial-gradient(circle at 35% 35%, #cffafe, #22d3ee 65%, #0e7490)" },
-      { name: "海王星", size: 28, bg: "radial-gradient(circle at 35% 35%, #93c5fd, #1d4ed8 65%, #172554)" },
-      { name: "冥王星", size: 16, bg: "radial-gradient(circle at 30% 30%, #e2e8f0, #94a3b8 65%, #334155)" }
+    // 3D擬似公転惑星データ
+    const PLANETS_3D = [
+      { name: "水星", rx: 78, ry: 22, speed: 0.024, size: 5.5, c1: "#e5e7eb", c2: "#4b5563", phase: 0.4 },
+      { name: "金星", rx: 118, ry: 33, speed: 0.017, size: 8.5, c1: "#fef3c7", c2: "#92400e", phase: 1.7 },
+      { name: "地球", rx: 164, ry: 46, speed: 0.012, size: 9.5, c1: "#7dd3fc", c2: "#1e3a8a", phase: 2.9 },
+      { name: "火星", rx: 210, ry: 59, speed: 0.009, size: 7.5, c1: "#fdba74", c2: "#7f1d1d", phase: 4.2 },
+      { name: "木星", rx: 278, ry: 78, speed: 0.0055, size: 17, c1: "#f5deb3", c2: "#78350f", phase: 0.9 },
+      { name: "土星", rx: 348, ry: 96, speed: 0.0038, size: 14, c1: "#fde68a", c2: "#713f12", phase: 5.1, ring: true },
+      { name: "天王星", rx: 410, ry: 112, speed: 0.0026, size: 11, c1: "#cffafe", c2: "#0e7490", phase: 2.1 },
+      { name: "海王星", rx: 462, ry: 126, speed: 0.0019, size: 11, c1: "#93c5fd", c2: "#172554", phase: 3.7 },
+      { name: "冥王星", rx: 508, ry: 138, speed: 0.0014, size: 5.2, c1: "#e2e8f0", c2: "#334155", phase: 5.7 }
     ];
-    document.getElementById("planetsRow").innerHTML = PLANETS.map(p =>
-      `<div class="planet-item"><div class="planet-orb" style="width:${p.size}px;height:${p.size}px;background:${p.bg}"></div><div class="planet-label">${p.name}</div></div>`
-    ).join("");
+
+    const orbitCanvas = document.getElementById("orbitCanvas");
+    const orbitCtx = orbitCanvas.getContext("2d");
+    let orbitSpinning = true;
+    let showLabels = true;
+    let orbitTime = 0;
+
+    function draw3DPlanets() {
+      const w = orbitCanvas.width;
+      const h = orbitCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2 + 8;
+      orbitCtx.clearRect(0, 0, w, h);
+
+      // 軌道リング
+      for (const p of PLANETS_3D) {
+        orbitCtx.beginPath();
+        orbitCtx.ellipse(cx, cy, p.rx, p.ry, -0.08, 0, Math.PI * 2);
+        orbitCtx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        orbitCtx.lineWidth = 1;
+        orbitCtx.stroke();
+      }
+
+      // 3D奥行き順（zでソート）に太陽＋惑星を描画
+      const items = [
+        { name: "太陽", x: cx, y: cy, z: 0, size: 28, c1: "#fff7b2", c2: "#b45309", isSun: true }
+      ];
+
+      for (const p of PLANETS_3D) {
+        const angle = p.phase + orbitTime * p.speed;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const tilt = -0.08;
+        const rawX = cosA * p.rx;
+        const rawY = sinA * p.ry;
+        const x = cx + rawX * Math.cos(tilt) - rawY * Math.sin(tilt);
+        const y = cy + rawX * Math.sin(tilt) + rawY * Math.cos(tilt);
+        const depth = (sinA + 1) / 2; // 0: 奥, 1: 手前
+        const scale = 0.72 + depth * 0.45;
+        items.push({ ...p, x, y, z: sinA, r: p.size * scale });
+      }
+
+      items.sort((a, b) => a.z - b.z);
+
+      for (const it of items) {
+        if (it.isSun) {
+          const sunGrad = orbitCtx.createRadialGradient(it.x - 8, it.y - 8, 4, it.x, it.y, it.size);
+          sunGrad.addColorStop(0, "#fffbeb");
+          sunGrad.addColorStop(0.55, "#f59e0b");
+          sunGrad.addColorStop(1, "#b45309");
+          orbitCtx.beginPath();
+          orbitCtx.arc(it.x, it.y, it.size, 0, Math.PI * 2);
+          orbitCtx.fillStyle = sunGrad;
+          orbitCtx.fill();
+        } else {
+          if (it.ring) {
+            orbitCtx.save();
+            orbitCtx.translate(it.x, it.y);
+            orbitCtx.rotate(-0.26);
+            orbitCtx.beginPath();
+            orbitCtx.ellipse(0, 0, it.r * 1.9, it.r * 0.55, 0, 0, Math.PI * 2);
+            orbitCtx.strokeStyle = "rgba(253, 230, 138, 0.72)";
+            orbitCtx.lineWidth = 2.6;
+            orbitCtx.stroke();
+            orbitCtx.restore();
+          }
+
+          const g = orbitCtx.createRadialGradient(it.x - it.r * 0.35, it.y - it.r * 0.35, it.r * 0.1, it.x, it.y, it.r);
+          g.addColorStop(0, it.c1);
+          g.addColorStop(1, it.c2);
+          orbitCtx.beginPath();
+          orbitCtx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
+          orbitCtx.fillStyle = g;
+          orbitCtx.fill();
+        }
+
+        if (showLabels) {
+          const ly = it.y - (it.isSun ? it.size : it.r) - 7;
+          orbitCtx.font = "700 12px system-ui, sans-serif";
+          orbitCtx.textAlign = "center";
+          orbitCtx.fillStyle = "#e6eef8";
+          orbitCtx.fillText(it.name, it.x, ly);
+        }
+      }
+    }
 
     const UN_193 = [
       ["AF","アフガニスタン",4.5],["AL","アルバニア",1],["DZ","アルジェリア",1],["AD","アンドラ",1],["AO","アンゴラ",1],
@@ -174,18 +267,13 @@
       ["VE","ベネズエラ",-4],["VN","ベトナム",7],["YE","イエメン",3],["ZM","ザンビア",2],["ZW","ジンバブエ",2]
     ];
 
-    function flagImgTag(code, name) {
-      const lc = code.toLowerCase();
-      return `<img class="flag-img" src="https://flagcdn.com/w40/${lc}.png" alt="${name}" loading="lazy" onerror="this.style.display='none'">`;
-    }
-
     const grid = document.getElementById("countriesGrid");
     function renderList(filter = "") {
       const q = filter.trim().toLowerCase();
       const list = UN_193.filter(([code, name]) => !q || code.toLowerCase().includes(q) || name.toLowerCase().includes(q));
       document.getElementById("countLabel").textContent = `国連加盟 193カ国（表示: ${list.length}）`;
       grid.innerHTML = list.map(([code, name, offset]) =>
-        `<div class="card"><div class="top">${flagImgTag(code, name)}<div><div class="name">${name}</div><div class="sub">${code} · UTC${offset >= 0 ? "+" : ""}${offset}</div></div></div><div class="timer" id="z-${code}">--</div></div>`
+        `<div class="card"><div class="top"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy"><div><div class="name">${name}</div><div class="sub">${code} · UTC${offset >= 0 ? "+" : ""}${offset}</div></div></div><div class="timer" id="z-${code}">--</div></div>`
       ).join("");
     }
     renderList();
@@ -196,7 +284,7 @@
       return boxes.some(([s,n,w,e]) => lat>=s && lat<=n && lon>=w && lon<=e);
     }
     const gCanvas = document.getElementById("globe"), gCtx = gCanvas.getContext("2d");
-    let spinDeg = 120, spinning = true;
+    let spinDeg = 120, globeSpinning = true;
     function drawGlobe(deg) {
       const w = gCanvas.width, h = gCanvas.height, cx = w/2, cy = h/2, r = cx - 4;
       gCtx.clearRect(0,0,w,h); gCtx.save(); gCtx.beginPath(); gCtx.arc(cx,cy,r,0,Math.PI*2); gCtx.clip();
@@ -233,17 +321,28 @@
         const el = document.getElementById(`z-${code}`);
         if (el) el.textContent = `2028年まで ${fmt(TARGET_UTC_MS - offset*3600*1000 - now)}`;
       }
-      if (spinning) spinDeg = (spinDeg + 0.35) % 360;
+      if (globeSpinning) spinDeg = (spinDeg + 0.35) % 360;
       drawGlobe(spinDeg);
+
+      if (orbitSpinning) orbitTime += 1;
+      draw3DPlanets();
       requestAnimationFrame(tick);
     }
 
     document.getElementById("copyBtn").addEventListener("click", async () => {
       try { await navigator.clipboard.writeText(document.getElementById("mainCountdown").textContent); } catch (_) {}
     });
-    document.getElementById("spinBtn").addEventListener("click", e => {
-      spinning = !spinning;
-      e.currentTarget.textContent = `地球儀の回転: ${spinning ? "ON" : "OFF"}`;
+    document.getElementById("globeSpinBtn").addEventListener("click", e => {
+      globeSpinning = !globeSpinning;
+      e.currentTarget.textContent = `地球儀の回転: ${globeSpinning ? "ON" : "OFF"}`;
+    });
+    document.getElementById("orbitToggleBtn").addEventListener("click", e => {
+      orbitSpinning = !orbitSpinning;
+      e.currentTarget.textContent = `公転: ${orbitSpinning ? "ON" : "OFF"}`;
+    });
+    document.getElementById("labelToggleBtn").addEventListener("click", e => {
+      showLabels = !showLabels;
+      e.currentTarget.textContent = `ラベル: ${showLabels ? "ON" : "OFF"}`;
     });
     tick();
   </script>
