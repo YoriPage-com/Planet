@@ -81,6 +81,8 @@
       padding: 12px;
       display: grid;
       gap: 8px;
+      position: relative;
+      z-index: 1;
     }
     .group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
     .utc-label { font-weight: 800; font-size: 1rem; }
@@ -90,18 +92,21 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      background: rgba(5, 11, 22, 0.45);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(5, 11, 22, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 999px;
       padding: 2px 8px 2px 3px;
       font-size: 0.78rem;
       font-weight: 500;
+      position: relative;
+      z-index: 2;
     }
     .flag-chip.multi {
       border-color: rgba(56, 189, 248, 0.65);
-      background: rgba(56, 189, 248, 0.12);
+      background: rgba(56, 189, 248, 0.14);
     }
-    .flag-img { width: 22px; height: 15px; object-fit: cover; border-radius: 3px; background: #1e293b; }
+    .flag-img { width: 22px; height: 15px; object-fit: cover; border-radius: 3px; background: #1e293b; pointer-events: none; }
+    .empty-note { color: var(--muted); font-size: 0.8rem; }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -173,8 +178,9 @@
     <section class="panel">
       <div class="toolbar">
         <strong id="countLabel">UTCグループ一覧</strong>
-        <input id="searchInput" type="search" placeholder="国名・コード・UTC検索（例: JP, +13, キリバス）">
+        <input id="searchInput" type="search" placeholder="国名・コード・UTC検索（例: JP, +8:30, キリバス）">
         <button id="multiOnlyBtn" type="button">複数TZ国のみ: OFF</button>
+        <button id="emptyToggleBtn" type="button">空枠表示: ON</button>
       </div>
       <div class="grid" id="groupsGrid"></div>
     </section>
@@ -196,6 +202,7 @@
 
   <script>
     const TARGET_UTC_MS = Date.UTC(2028, 0, 1, 0, 0, 0);
+    const EXTRA_OFFSETS = [-12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1, 0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.5, 8.75, 9, 9.5, 10, 10.5, 11, 12, 12.75, 13, 14];
 
     const PLANETS_3D = [
       { name: "水星", rx: 78, ry: 22, speed: 0.024, size: 5.5, c1: "#e5e7eb", c2: "#4b5563", phase: 0.4 },
@@ -347,8 +354,9 @@
       return `UTC${sign}${h}${m ? ":" + String(m).padStart(2, "0") : ""}`;
     }
 
-    function groupByUtc(list) {
+    function buildGroups(list, extraOffsets = []) {
       const map = new Map();
+      for (const off of extraOffsets) map.set(off, []);
       for (const [code, name, offsets] of list) {
         const listOffsets = Array.isArray(offsets) ? offsets : [offsets];
         for (const offset of listOffsets) {
@@ -362,9 +370,10 @@
       return [...map.entries()].sort((a, b) => a[0] - b[0]);
     }
 
-    const ALL_GROUPS = groupByUtc(UN_193);
+    const ALL_GROUPS = buildGroups(UN_193, EXTRA_OFFSETS);
     const groupsGrid = document.getElementById("groupsGrid");
     let multiOnly = false;
+    let showEmpty = true;
     let activeCountryCode = null;
 
     const modalEl = document.getElementById("countryModal");
@@ -372,6 +381,12 @@
     const modalTitleEl = document.getElementById("modalTitleText");
     const modalMetaEl = document.getElementById("modalMeta");
     const modalTzListEl = document.getElementById("modalTzList");
+
+    function fmt(ms) {
+      const abs = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(abs / 86400), h = Math.floor((abs % 86400) / 3600), m = Math.floor((abs % 3600) / 60), s = abs % 60;
+      return `${d}日 ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    }
 
     function renderModalTimers(now) {
       if (!activeCountryCode) return;
@@ -410,25 +425,34 @@
       const filtered = ALL_GROUPS
         .map(([offset, countries]) => {
           const utcStr = formatOffset(offset).toLowerCase();
+          const utcMatch = Boolean(q) && utcStr.includes(q);
           const matched = countries.filter(([code, name, offsets]) => {
             if (multiOnly && offsets.length <= 1) return false;
-            if (!q || utcStr.includes(q)) return true;
+            if (!q || utcMatch) return true;
             return code.toLowerCase().includes(q) || name.toLowerCase().includes(q);
           });
+          if (countries.length === 0) {
+            if (!showEmpty || multiOnly) return [offset, null];
+            if (q && !utcMatch) return [offset, null];
+            return [offset, []];
+          }
+          if (matched.length === 0) return [offset, null];
           return [offset, matched];
         })
-        .filter(([, matched]) => matched.length > 0);
+        .filter(([, matched]) => matched !== null);
 
       const entryCount = filtered.reduce((sum, [, c]) => sum + c.length, 0);
       document.getElementById("countLabel").textContent = `UTCグループ ${filtered.length}件（延べ ${entryCount}カ国）`;
 
       groupsGrid.innerHTML = filtered.map(([offset, countries]) => {
         const key = offsetKey(offset);
-        const chips = countries.map(([code, name, offsets]) => {
-          const isMulti = offsets.length > 1;
-          const multiNote = isMulti ? ` (${offsets.length}TZ)` : "";
-          return `<button type="button" class="flag-chip${isMulti ? " multi" : ""}" data-code="${code}" title="${name}: ${offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy">${name}${multiNote}</button>`;
-        }).join("");
+        const chips = countries.length
+          ? countries.map(([code, name, offsets]) => {
+              const isMulti = offsets.length > 1;
+              const multiNote = isMulti ? ` (${offsets.length}TZ)` : "";
+              return `<button type="button" class="flag-chip${isMulti ? " multi" : ""}" data-code="${code}" title="${name}: ${offsets.map(formatOffset).join(", ")}"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy">${name}${multiNote}</button>`;
+            }).join("")
+          : `<span class="empty-note">該当国なし（オフセット枠）</span>`;
         return `<div class="card" data-offset="${offset}"><div class="group-head"><span class="utc-label">${formatOffset(offset)}</span><span class="sub">${countries.length}カ国</span></div><div class="timer" id="g-${key}">--</div><div class="flags">${chips}</div></div>`;
       }).join("");
       updateTimers();
@@ -455,12 +479,12 @@
       e.currentTarget.classList.toggle("active", multiOnly);
       renderGroups(document.getElementById("searchInput").value);
     });
-
-    function fmt(ms) {
-      const abs = Math.max(0, Math.floor(ms / 1000));
-      const d = Math.floor(abs / 86400), h = Math.floor((abs % 86400) / 3600), m = Math.floor((abs % 3600) / 60), s = abs % 60;
-      return `${d}日 ${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-    }
+    document.getElementById("emptyToggleBtn").addEventListener("click", e => {
+      showEmpty = !showEmpty;
+      e.currentTarget.textContent = `空枠表示: ${showEmpty ? "ON" : "OFF"}`;
+      e.currentTarget.classList.toggle("active", showEmpty);
+      renderGroups(document.getElementById("searchInput").value);
+    });
 
     function updateTimers() {
       const now = Date.now();
