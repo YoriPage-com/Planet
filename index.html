@@ -277,6 +277,10 @@
       ["ZW","ジンバブエ",2]
     ];
 
+    function offsetKey(offset) {
+      return String(offset).replace("-", "m").replace(".", "_");
+    }
+
     function formatOffset(offset) {
       const sign = offset >= 0 ? "+" : "-";
       const abs = Math.abs(offset);
@@ -314,7 +318,7 @@
       document.getElementById("countLabel").textContent = `UTCグループ ${filtered.length}件（${countryCount}カ国）`;
 
       groupsGrid.innerHTML = filtered.map(([offset, countries]) => {
-        const key = String(offset).replace(".", "_");
+        const key = offsetKey(offset);
         const chips = countries.map(([code, name]) =>
           `<span class="flag-chip"><img class="flag-img" src="https://flagcdn.com/w40/${code.toLowerCase()}.png" alt="${name}" loading="lazy">${name}</span>`
         ).join("");
@@ -336,7 +340,7 @@
       document.getElementById("mainCountdown").textContent = `2028年まで あと ${fmt(TARGET_UTC_MS - now)}`;
       document.getElementById("utcNow").textContent = `現在UTC: ${new Date(now).toISOString().replace("T"," ").slice(0,19)}`;
       for (const [offset] of ALL_GROUPS) {
-        const el = document.getElementById(`g-${String(offset).replace(".", "_")}`);
+        const el = document.getElementById(`g-${offsetKey(offset)}`);
         if (el) el.textContent = `2028年まで ${fmt(TARGET_UTC_MS - offset * 3600 * 1000 - now)}`;
       }
     }
