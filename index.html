@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2028 Countdown, 3D Orbit Planets &amp; All UTC Groups</title>
+  <title>2028 Countdown, 3D Orbit Planets &amp; 39 UTC Groups</title>
   <style>
     :root {
       --bg: #050b16;
@@ -158,7 +158,7 @@
   <div class="wrap">
     <section class="hero">
       <div>
-        <div class="sub">2028年まで カウントダウン（UTC基準・全UTCオフセット網羅）</div>
+        <div class="sub">2028年まで カウントダウン（UTC基準・39オフセット＆無人島対応）</div>
         <div class="countdown" id="mainCountdown">2028年まで あと 計算開始...</div>
         <div class="sub" id="utcNow"></div>
         <div class="actions">
@@ -182,7 +182,7 @@
     <section class="panel">
       <div class="toolbar">
         <strong id="countLabel">UTCグループ一覧</strong>
-        <input id="searchInput" type="search" placeholder="国名・地域・UTC検索（例: +13:45, チャタム, キリバス）">
+        <input id="searchInput" type="search" placeholder="国名・無人島・UTC検索（例: +13:45, チャタム, キリバス）">
         <button id="multiOnlyBtn" type="button">複数TZ国のみ: OFF</button>
         <button id="emptyToggleBtn" type="button">空枠表示: ON</button>
       </div>
@@ -207,21 +207,18 @@
   <script>
     const TARGET_UTC_MS = Date.UTC(2028, 0, 1, 0, 0, 0);
 
-    // 世界の全UTCオフセット（標準時＋夏時間＋歴史的・特殊枠 41種）
+    // 確定した39個のUTCオフセット（整数27個＋端数12個）
     const ALL_UTC_OFFSETS = [
-      -12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2.5, -2, -1,
-      0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.5, 8.75,
-      9, 9.5, 10, 10.5, 11, 11.5, 12, 12.75, 13, 13.75, 14
+      -12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1,
+      0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.75,
+      9, 9.5, 10, 10.5, 11, 12, 12.75, 13, 13.75, 14
     ];
 
     const OFFSET_NOTES = new Map([
       [-12, "無人島（ベーカー島・ハウランド島／AoE）"],
       [-9.5, "マルキーズ諸島（仏領ポリネシア）"],
-      [-2.5, "ニューファンドランド夏時間（カナダ）"],
-      [8.5, "現在の常用国なし（旧・北朝鮮標準時 2015–2018）"],
       [8.75, "ユークラ時間（西オーストラリア州南東部・非公式）"],
       [10.5, "ロード・ハウ島（豪・標準時）"],
-      [11.5, "旧ノーフォーク島標準時（2015年まで使用）"],
       [12.75, "チャタム諸島（NZ・標準時）"],
       [13.75, "チャタム諸島（NZ・夏時間）"]
     ]);
@@ -328,7 +325,7 @@
       ["BY","ベラルーシ",[3]],["BE","ベルギー",[1]],["BZ","ベリーズ",[-6]],["BJ","ベナン",[1]],["BT","ブータン",[6]],
       ["BO","ボリビア",[-4]],["BA","ボスニア・ヘルツェゴビナ",[1]],["BW","ボツワナ",[2]],["BR","ブラジル",[-5, -4, -3, -2]],["BN","ブルネイ",[8]],
       ["BG","ブルガリア",[2]],["BF","ブルキナファソ",[0]],["BI","ブルンジ",[2]],["CV","カーボベルデ",[-1]],["KH","カンボジア",[7]],
-      ["CM","カメルーン",[1]],["CA","カナダ",[-8, -7, -6, -5, -4, -3.5, -2.5]],["CF","中央アフリカ",[1]],["TD","チャド",[1]],["CL","チリ",[-6, -4]],
+      ["CM","カメルーン",[1]],["CA","カナダ",[-8, -7, -6, -5, -4, -3.5]],["CF","中央アフリカ",[1]],["TD","チャド",[1]],["CL","チリ",[-6, -4]],
       ["CN","中国",[8]],["CO","コロンビア",[-5]],["KM","コモロ",[3]],["CG","コンゴ共和国",[1]],["CD","コンゴ民主共和国",[1, 2]],
       ["CR","コスタリカ",[-6]],["CI","コートジボワール",[0]],["HR","クロアチア",[1]],["CU","キューバ",[-5]],["CY","キプロス",[2]],
       ["CZ","チェコ",[1]],["DK","デンマーク",[1]],["DJ","ジブチ",[3]],["DM","ドミニカ国",[-4]],["DO","ドミニカ共和国",[-4]],
@@ -480,7 +477,7 @@
         .filter(([, matched]) => matched !== null);
 
       const entryCount = filtered.reduce((sum, [, c]) => sum + c.length, 0);
-      document.getElementById("countLabel").textContent = `全UTCグループ ${filtered.length}件（延べ ${entryCount}件）`;
+      document.getElementById("countLabel").textContent = `UTCグループ ${filtered.length}件（延べ ${entryCount}件）`;
 
       groupsGrid.innerHTML = filtered.map(([offset, entries]) => {
         const key = offsetKey(offset);
