@@ -1,8 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<title>3D太陽系 & 全UTCカウントダウン + 193カ国天気・新着ニュース</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D太陽系 & 3D地球儀リンク + 全UTC 2028年カウントダウン（193カ国天気・ニュース）</title>
 <style>
   :root {
     --rx: 62deg;
@@ -20,7 +22,7 @@
     align-items: center;
     height: 100vh;
     margin: 0;
-    background-color: #05070e;
+    background: radial-gradient(circle at 50% 45%, #0c1428 0%, #05070e 70%, #020308 100%);
     overflow: hidden;
     font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
     perspective: 1100px;
@@ -32,22 +34,52 @@
     cursor: grabbing;
   }
 
-  .hint {
+  .top-bar {
     position: fixed;
-    top: 16px;
+    top: 14px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(10, 18, 36, 0.85);
+    border: 1px solid rgba(129, 212, 250, 0.35);
     padding: 6px 14px;
-    border-radius: 20px;
+    border-radius: 22px;
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.8);
-    pointer-events: none;
-    z-index: 100;
+    color: #e3f2fd;
+    z-index: 120;
     white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    backdrop-filter: blur(6px);
   }
 
+  .badge-2028 {
+    background: linear-gradient(135deg, #ff8f00, #ffca28);
+    color: #0b1020;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+
+  .copy-self-btn {
+    background: #1565c0;
+    color: #fff;
+    border: 1px solid #64b5f6;
+    border-radius: 14px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .copy-self-btn:hover {
+    background: #1e88e5;
+    transform: translateY(-1px);
+  }
+
+  /* 3D太陽系 */
   .solar-system {
     position: relative;
     width: 720px;
@@ -59,7 +91,6 @@
     transform: scale(var(--scale)) rotateX(var(--rx)) rotateZ(var(--rz));
   }
 
-  /* 太陽 */
   .sun {
     position: relative;
     width: 54px;
@@ -77,13 +108,12 @@
     top: -18px;
     left: 50%;
     transform: translateX(-50%);
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.95);
     font-size: 11px;
     white-space: nowrap;
     text-shadow: 0 1px 3px #000;
   }
 
-  /* 惑星の軌道 */
   .orbit {
     position: absolute;
     border: 1px solid rgba(255, 255, 255, 0.15);
@@ -92,7 +122,6 @@
     animation: orbit-spin linear infinite;
   }
 
-  /* 惑星 */
   .planet {
     position: absolute;
     top: 0;
@@ -108,108 +137,45 @@
     top: -17px;
     left: 50%;
     transform: translateX(-50%);
-    color: rgba(255, 255, 255, 0.85);
+    color: rgba(255, 255, 255, 0.88);
     font-size: 10px;
     white-space: nowrap;
     text-shadow: 0 1px 3px #000;
   }
 
-  /* --- 各惑星のサイズ・質感・速度 --- */
   .mercury { width: 110px; height: 110px; animation-duration: 4s; }
-  .mercury .planet {
-    width: 9px; height: 9px; animation-duration: 4s;
-    background: radial-gradient(circle at 30% 30%, #d8d8d8, #7a7a7a);
-  }
-
+  .mercury .planet { width: 9px; height: 9px; animation-duration: 4s; background: radial-gradient(circle at 30% 30%, #d8d8d8, #7a7a7a); }
   .venus { width: 155px; height: 155px; animation-duration: 7s; }
-  .venus .planet {
-    width: 14px; height: 14px; animation-duration: 7s;
-    background: radial-gradient(circle at 30% 30%, #f5e1a4, #c4913b);
-  }
-
+  .venus .planet { width: 14px; height: 14px; animation-duration: 7s; background: radial-gradient(circle at 30% 30%, #f5e1a4, #c4913b); }
   .earth { width: 215px; height: 215px; animation-duration: 12s; }
-  .earth .label { top: -22px; }
+  .earth .label { top: -22px; color: #81d4fa; font-weight: bold; }
   .earth .planet {
-    width: 20px;
-    height: 20px;
-    animation-duration: 12s;
-    overflow: hidden;
+    width: 22px; height: 22px; animation-duration: 12s; overflow: hidden;
     background: radial-gradient(circle at 32% 32%, #1e88e5 0%, #0d47a1 60%, #051937 100%);
-    box-shadow:
-      inset -4px -4px 6px rgba(0, 0, 0, 0.85),
-      inset 2px 2px 3px rgba(144, 202, 249, 0.5),
-      0 0 8px rgba(66, 165, 245, 0.65);
+    box-shadow: inset -4px -4px 6px rgba(0, 0, 0, 0.85), inset 2px 2px 3px rgba(144, 202, 249, 0.5), 0 0 10px rgba(66, 165, 245, 0.8);
   }
-
   .earth .planet::before {
-    content: "";
-    position: absolute;
-    inset: 0;
+    content: ""; position: absolute; inset: 0;
     background: linear-gradient(135deg, #2e7d32 0%, #558b2f 55%, #8d6e63 100%);
-    clip-path: polygon(
-      12% 22%, 28% 18%, 35% 32%, 26% 48%, 36% 62%, 30% 85%, 20% 78%, 18% 52%, 8% 36%,
-      52% 16%, 78% 14%, 92% 28%, 84% 44%, 72% 46%, 76% 64%, 64% 82%, 54% 72%, 56% 50%, 46% 36%
-    );
+    clip-path: polygon(12% 22%, 28% 18%, 35% 32%, 26% 48%, 36% 62%, 30% 85%, 20% 78%, 18% 52%, 8% 36%, 52% 16%, 78% 14%, 92% 28%, 84% 44%, 72% 46%, 76% 64%, 64% 82%, 54% 72%, 56% 50%, 46% 36%);
     opacity: 0.92;
   }
-
-  .earth .planet::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background:
-      radial-gradient(ellipse 60% 15% at 50% 4%, rgba(255, 255, 255, 0.85), transparent),
-      linear-gradient(125deg, transparent 20%, rgba(255, 255, 255, 0.45) 35%, transparent 50%, rgba(255, 255, 255, 0.35) 70%, transparent 85%);
-    box-shadow: inset -4px -4px 6px rgba(0, 0, 0, 0.75);
-  }
-
   .mars { width: 275px; height: 275px; animation-duration: 16s; }
-  .mars .planet {
-    width: 13px; height: 13px; animation-duration: 16s;
-    background: radial-gradient(circle at 30% 30%, #ff8a65, #b71c1c);
-  }
-
+  .mars .planet { width: 13px; height: 13px; animation-duration: 16s; background: radial-gradient(circle at 30% 30%, #ff8a65, #b71c1c); }
   .jupiter { width: 355px; height: 355px; animation-duration: 24s; }
-  .jupiter .label { top: -20px; }
-  .jupiter .planet {
-    width: 32px; height: 32px; animation-duration: 24s;
-    background: linear-gradient(180deg, #d7ccc8 0%, #a1887f 25%, #e6ce9c 50%, #8d6e63 75%, #bcaaa4 100%);
-  }
-
+  .jupiter .planet { width: 32px; height: 32px; animation-duration: 24s; background: linear-gradient(180deg, #d7ccc8 0%, #a1887f 25%, #e6ce9c 50%, #8d6e63 75%, #bcaaa4 100%); }
   .saturn { width: 445px; height: 445px; animation-duration: 32s; }
-  .saturn .label { top: -20px; }
-  .saturn .planet {
-    width: 26px; height: 26px; animation-duration: 32s;
-    background: radial-gradient(circle at 30% 30%, #ffe082, #b28704);
-  }
+  .saturn .planet { width: 26px; height: 26px; animation-duration: 32s; background: radial-gradient(circle at 30% 30%, #ffe082, #b28704); }
   .saturn .planet::after {
-    content: "";
-    position: absolute;
-    top: 50%; left: 50%;
-    width: 48px; height: 13px;
-    border: 3px solid rgba(220, 195, 130, 0.8);
-    border-radius: 50%;
-    transform: translate(-50%, -50%) rotate(-18deg);
+    content: ""; position: absolute; top: 50%; left: 50%; width: 48px; height: 13px;
+    border: 3px solid rgba(220, 195, 130, 0.8); border-radius: 50%; transform: translate(-50%, -50%) rotate(-18deg);
   }
-
   .uranus { width: 530px; height: 530px; animation-duration: 42s; }
-  .uranus .planet {
-    width: 20px; height: 20px; animation-duration: 42s;
-    background: radial-gradient(circle at 30% 30%, #b2ebf2, #00acc1);
-  }
-
+  .uranus .planet { width: 20px; height: 20px; animation-duration: 42s; background: radial-gradient(circle at 30% 30%, #b2ebf2, #00acc1); }
   .neptune { width: 610px; height: 610px; animation-duration: 54s; }
-  .neptune .planet {
-    width: 20px; height: 20px; animation-duration: 54s;
-    background: radial-gradient(circle at 30% 30%, #7986cb, #1a237e);
-  }
-
+  .neptune .planet { width: 20px; height: 20px; animation-duration: 54s; background: radial-gradient(circle at 30% 30%, #7986cb, #1a237e); }
   .pluto { width: 685px; height: 685px; animation-duration: 70s; }
-  .pluto .planet {
-    width: 10px; height: 10px; animation-duration: 70s;
-    background: radial-gradient(circle at 30% 30%, #d7ccc8, #5d4037);
-  }
+  .pluto .planet { width: 10px; height: 10px; animation-duration: 70s; background: radial-gradient(circle at 30% 30%, #d7ccc8, #5d4037); }
 
   @keyframes orbit-spin {
     0% { transform: rotateZ(0deg); }
@@ -217,248 +183,87 @@
   }
 
   @keyframes planet-billboard {
-    0% {
-      transform: translate(-50%, -50%) rotateZ(0deg) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1));
-    }
-    100% {
-      transform: translate(-50%, -50%) rotateZ(-360deg) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1));
-    }
+    0% { transform: translate(-50%, -50%) rotateZ(0deg) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); }
+    100% { transform: translate(-50%, -50%) rotateZ(-360deg) rotateZ(calc(var(--rz) * -1)) rotateX(calc(var(--rx) * -1)); }
   }
 
-  /* 左側：UTCカウントダウンパネル */
+  /* 左パネル：全UTC 2028年カウントダウン */
   #tzPanel {
-    position: fixed;
-    top: 16px;
-    left: 16px;
-    width: 250px;
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
-    background: rgba(5, 7, 14, 0.88);
-    border: 1px solid #334;
-    border-radius: 10px;
-    padding: 10px;
-    color: #fff;
-    font-size: 12px;
-    z-index: 100;
-    cursor: default;
+    position: fixed; top: 16px; left: 16px; width: 255px; max-height: calc(100vh - 32px);
+    overflow-y: auto; background: rgba(5, 7, 14, 0.88); border: 1px solid #334;
+    border-radius: 10px; padding: 10px; color: #fff; font-size: 12px; z-index: 100; cursor: default;
     backdrop-filter: blur(6px);
   }
 
-  /* 右側：193カ国天気＆新着ニュース＆Wikipediaパネル */
+  /* 右パネル：193カ国＆地球儀プレビュー＆ニュース */
   #worldPanel {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    width: 360px;
-    height: calc(100vh - 32px);
-    display: flex;
-    flex-direction: column;
-    background: rgba(5, 7, 14, 0.88);
-    border: 1px solid #334;
-    border-radius: 10px;
-    padding: 10px;
-    color: #fff;
-    font-size: 12px;
-    z-index: 100;
-    cursor: default;
+    position: fixed; top: 16px; right: 16px; width: 365px; height: calc(100vh - 32px);
+    display: flex; flex-direction: column; background: rgba(5, 7, 14, 0.88);
+    border: 1px solid #334; border-radius: 10px; padding: 10px; color: #fff; font-size: 12px; z-index: 100; cursor: default;
     backdrop-filter: blur(6px);
   }
 
-  .panel-title {
-    color: #81d4fa;
-    font-weight: bold;
-    font-size: 13px;
-    margin-bottom: 6px;
+  .panel-title { color: #81d4fa; font-weight: bold; font-size: 13px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .load-status { font-size: 11px; color: #ffd54f; margin-bottom: 6px; }
+  .filter-input { width: 100%; padding: 6px 8px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #334; background: #0d1221; color: #fff; font-size: 12px; outline: none; }
+  .country-list { flex: 0 0 32%; min-height: 120px; overflow-y: auto; border: 1px solid #1a2238; border-radius: 6px; background: rgba(10, 14, 26, 0.7); }
+  .country-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; border-bottom: 1px solid #1a2238; cursor: pointer; }
+  .country-item:hover { background: rgba(129, 212, 250, 0.12); }
+  .country-item.active { background: rgba(129, 212, 250, 0.24); border-left: 3px solid #81d4fa; }
+  .country-name { font-weight: bold; color: #e3f2fd; display: inline-flex; align-items: center; gap: 6px; }
+  .country-weather { color: #ffd54f; font-size: 11px; text-align: right; white-space: nowrap; margin-left: 8px; }
+
+  /* 地球儀の秘密メカニズム内蔵：ミニ3Dスフィア＋階段UTC帯プレビュー */
+  .globe-secret-box {
+    margin-top: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(13, 22, 42, 0.9);
+    border: 1px solid rgba(129, 212, 250, 0.3);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
   }
 
-  .load-status {
-    font-size: 11px;
-    color: #ffd54f;
-    margin-bottom: 6px;
+  #miniGlobeCanvas {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #040914;
+    box-shadow: 0 0 12px rgba(79, 195, 247, 0.35);
   }
 
-  .filter-input {
-    width: 100%;
-    padding: 6px 8px;
-    margin-bottom: 8px;
-    border-radius: 6px;
-    border: 1px solid #334;
-    background: #0d1221;
-    color: #fff;
-    font-size: 12px;
-    outline: none;
-  }
-
-  .filter-input:focus {
-    border-color: #81d4fa;
-  }
-
-  .country-list {
-    flex: 0 0 36%;
-    min-height: 130px;
-    overflow-y: auto;
-    border: 1px solid #1a2238;
-    border-radius: 6px;
-    background: rgba(10, 14, 26, 0.7);
-  }
-
-  .country-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 6px 8px;
-    border-bottom: 1px solid #1a2238;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-
-  .country-item:hover {
-    background: rgba(129, 212, 250, 0.12);
-  }
-
-  .country-item.active {
-    background: rgba(129, 212, 250, 0.24);
-    border-left: 3px solid #81d4fa;
-  }
-
-  .country-name {
-    font-weight: bold;
-    color: #e3f2fd;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .flag-mark {
-    display: inline-block;
-    color: #90caf9;
-    font-size: 11px;
-  }
-
-  .country-weather {
-    color: #ffd54f;
-    font-size: 11px;
-    text-align: right;
-    white-space: nowrap;
-    margin-left: 8px;
-  }
-
-  .news-box {
-    flex: 1 1 auto;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid #334;
-    display: flex;
-    flex-direction: column;
-    min-height: 220px;
-    overflow: hidden;
-  }
-
-  .news-header {
-    font-weight: bold;
-    color: #80cbc4;
-    margin-bottom: 6px;
-    font-size: 12px;
-  }
-
-  .news-list {
+  .globe-secret-info {
     flex: 1;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-
-  .wiki-btn {
-    display: block;
-    padding: 6px 8px;
-    border-radius: 6px;
-    color: #fff;
-    text-decoration: none;
+    min-width: 0;
     font-size: 11px;
-    font-weight: bold;
-    transition: transform 0.12s, filter 0.12s;
-  }
-
-  .wiki-btn:hover {
-    filter: brightness(1.2);
-    transform: translateY(-1px);
-  }
-
-  .wiki-btn-news {
-    background: #152238;
-    border: 1px solid #4fc3f7;
-  }
-
-  .wiki-btn-tourism {
-    background: #142b26;
-    border: 1px solid #4db6ac;
-  }
-
-  .wiki-btn-geo {
-    background: #261f36;
-    border: 1px solid #ba68c8;
-  }
-
-  .wiki-btn-globe {
-    background: #14293d;
-    border: 1px solid #81d4fa;
-    color: #e1f5fe;
-  }
-
-  /* 新着ニュースカード */
-  .news-article {
-    display: block;
-    background: rgba(21, 34, 56, 0.85);
-    border: 1px solid rgba(79, 195, 247, 0.3);
-    border-radius: 6px;
-    padding: 7px 9px;
-    margin-bottom: 6px;
-    text-decoration: none;
-    transition: background 0.15s, border-color 0.15s;
-  }
-
-  .news-article:hover {
-    background: rgba(30, 58, 95, 0.95);
-    border-color: #81d4fa;
-  }
-
-  .news-article-title {
-    color: #e3f2fd;
-    font-size: 11.5px;
-    font-weight: bold;
     line-height: 1.4;
-    margin-bottom: 3px;
   }
 
-  .news-article-meta {
-    color: #90caf9;
-    font-size: 10px;
-    display: flex;
-    justify-content: space-between;
-  }
-
-  ::-webkit-scrollbar {
-    width: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #2c3a54;
-    border-radius: 3px;
-  }
+  .news-box { flex: 1 1 auto; margin-top: 8px; padding-top: 8px; border-top: 1px solid #334; display: flex; flex-direction: column; min-height: 170px; overflow: hidden; }
+  .news-header { font-weight: bold; color: #80cbc4; margin-bottom: 6px; font-size: 12px; }
+  .news-list { flex: 1; overflow-y: auto; padding-right: 4px; }
+  .wiki-btn { display: block; padding: 6px 8px; border-radius: 6px; color: #fff; text-decoration: none; font-size: 11px; font-weight: bold; }
+  .wiki-btn-news { background: #152238; border: 1px solid #4fc3f7; }
+  .wiki-btn-tourism { background: #142b26; border: 1px solid #4db6ac; }
+  .wiki-btn-geo { background: #261f36; border: 1px solid #ba68c8; }
+  .wiki-btn-globe { background: #14293d; border: 1px solid #81d4fa; color: #e1f5fe; }
+  .news-article { display: block; background: rgba(21, 34, 56, 0.85); border: 1px solid rgba(79, 195, 247, 0.3); border-radius: 6px; padding: 7px 9px; margin-bottom: 6px; text-decoration: none; }
+  .news-article-title { color: #e3f2fd; font-size: 11.5px; font-weight: bold; line-height: 1.4; margin-bottom: 3px; }
+  .news-article-meta { color: #90caf9; font-size: 10px; display: flex; justify-content: space-between; }
 </style>
 </head>
 <body>
 
-  <div class="hint">🖱️ マウスで視点変更・ホイールでズーム / 全193カ国天気＆新着ニュース</div>
+  <div class="top-bar" onmousemove="event.stopPropagation()">
+    <span class="badge-2028">2028 EDITION</span>
+    <span>🖱️ ドラッグ/移動で視点変更・ホイールでズーム</span>
+    <button id="copyHtmlBtn" class="copy-self-btn" type="button">📋 このHTMLをコピー</button>
+  </div>
 
   <div class="solar-system" id="solarSystem">
     <div class="sun"><span class="sun-label">太陽</span></div>
-
     <div class="orbit mercury"><div class="planet"><span class="label">水星</span></div></div>
     <div class="orbit venus"><div class="planet"><span class="label">金星</span></div></div>
     <div class="orbit earth"><div class="planet"><span class="label">地球</span></div></div>
@@ -470,25 +275,34 @@
     <div class="orbit pluto"><div class="planet"><span class="label">冥王星</span></div></div>
   </div>
 
-  <!-- 左パネル：UTCカウントダウン -->
+  <!-- 左パネル：全UTC 2028年カウントダウン -->
   <div id="tzPanel" onmousemove="event.stopPropagation()" onwheel="event.stopPropagation()">
-    <div class="panel-title">🌍 全UTC → 2027年まで</div>
+    <div class="panel-title">🌍 全UTC → 2028年まで</div>
     <div id="tzList"></div>
   </div>
 
-  <!-- 右パネル：193カ国天気＆新着ニュース＆Wikipediaリンク -->
+  <!-- 右パネル：193カ国天気＋地球儀秘密連動＋新着ニュース -->
   <div id="worldPanel" onmousemove="event.stopPropagation()" onwheel="event.stopPropagation()">
     <div class="panel-title">
-      <span>🌐 193カ国 天気予報</span>
+      <span>🌐 193カ国 天気＆地球儀連動</span>
       <span id="selectedCountryBadge" style="font-size:11px; color:#ffd54f;">世界トップ</span>
     </div>
     <div class="load-status" id="loadStatus">国データを初期化中...</div>
     <input type="text" id="countryFilter" class="filter-input" placeholder="国名・英語名・国コードで絞り込み...">
-
     <div class="country-list" id="countryList"></div>
 
+    <!-- 地球儀の秘密メカニズム（表面カリング＋階段UTC帯＋ターゲット座標フォーカス） -->
+    <div class="globe-secret-box">
+      <canvas id="miniGlobeCanvas" width="168" height="168"></canvas>
+      <div class="globe-secret-info">
+        <div style="color:#81d4fa; font-weight:bold;" id="globeTargetTitle">🛰️ 地球儀スフィア連動（待機中）</div>
+        <div style="color:#cfd8dc; font-size:10.5px;" id="globeTargetCoords">緯度 36.2° / 経度 138.2°</div>
+        <div style="color:#ffd54f; font-size:10px; margin-top:2px;" id="globeSecretNote">階段UTC帯・表側カリング(frontZ&gt;0.12)稼働中</div>
+      </div>
+    </div>
+
     <div class="news-box">
-      <div class="news-header" id="newsHeader">📡 世界の新着ニュース（国を選ぶとその国のニュースを表示）</div>
+      <div class="news-header" id="newsHeader">📡 世界の新着ニュース（国を選ぶと1カ国ずつ表示）</div>
       <div class="news-list" id="newsList">
         <div style="color:#ffd54f; font-size:11px;">新着ニュースを取得中...</div>
       </div>
@@ -496,6 +310,26 @@
   </div>
 
   <script>
+    /* --- 0. ワンクリックHTMLコピーボタン --- */
+    document.getElementById('copyHtmlBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('copyHtmlBtn');
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      try {
+        await navigator.clipboard.writeText(fullHtml);
+        btn.textContent = '✅ コピー完了！';
+        setTimeout(() => { btn.textContent = '📋 このHTMLをコピー'; }, 2200);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = fullHtml;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        btn.textContent = '✅ コピー完了！';
+        setTimeout(() => { btn.textContent = '📋 このHTMLをコピー'; }, 2200);
+      }
+    });
+
     /* --- 1. 太陽系 視点・ズーム制御 --- */
     const root = document.documentElement;
     let scale = 1;
@@ -503,10 +337,8 @@
     window.addEventListener('mousemove', (e) => {
       const xRatio = (e.clientX / window.innerWidth) - 0.5;
       const yRatio = (e.clientY / window.innerHeight) - 0.5;
-
       const rx = Math.max(0, Math.min(82, 45 + yRatio * 80));
       const rz = -xRatio * 240;
-
       root.style.setProperty('--rx', rx.toFixed(1) + 'deg');
       root.style.setProperty('--rz', rz.toFixed(1) + 'deg');
     });
@@ -518,7 +350,7 @@
       root.style.setProperty('--scale', scale.toFixed(3));
     }, { passive: false });
 
-    /* --- 2. 全UTCカウントダウン --- */
+    /* --- 2. 全UTCカウントダウン（2028年1月1日ターゲット） --- */
     const zones = [
       ['UTC+14 (キリバス)', 14], ['UTC+13:45 (チャタム諸島・夏)', 13.75],
       ['UTC+13 (トンガ・サモア)', 13], ['UTC+12:45 (チャタム諸島)', 12.75],
@@ -549,12 +381,12 @@
     function updateCountdowns() {
       const utcNow = Date.now();
       zones.forEach((z, i) => {
-        const diff = Date.UTC(2027, 0, 1) - (utcNow + z[1] * 3600000);
+        const diff = Date.UTC(2028, 0, 1) - (utcNow + z[1] * 3600000);
         const s = Math.max(0, Math.floor(diff / 1000));
         const el = document.getElementById('t' + i);
         if (el) {
           el.textContent = diff <= 0
-            ? '🎉 2027年！'
+            ? '🎉 2028年！'
             : `${Math.floor(s/86400)}日 ${Math.floor(s%86400/3600)}時間 ${Math.floor(s%3600/60)}分 ${s%60}秒`;
         }
       });
@@ -562,22 +394,152 @@
     updateCountdowns();
     setInterval(updateCountdowns, 1000);
 
-    /* --- 3. 国連加盟193カ国 完全内蔵データ [コード, 表示日本語名, Wikipedia記事名, 英語名, 緯度, 経度] --- */
+    /* --- 3. 地球儀の秘密メカニズム①：オフライン自前国旗キャンバス生成 --- */
+    function createOfflineFlagDataUrl(alpha2) {
+      const c = document.createElement('canvas');
+      c.width = 36;
+      c.height = 24;
+      const g = c.getContext('2d');
+      const k = (alpha2 || '').toLowerCase();
+
+      if (k === 'jp') {
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 36, 24);
+        g.fillStyle = '#bc002d'; g.beginPath(); g.arc(18, 12, 7, 0, Math.PI * 2); g.fill();
+      } else if (k === 'us') {
+        for (let i = 0; i < 13; i++) {
+          g.fillStyle = i % 2 === 0 ? '#b22234' : '#ffffff';
+          g.fillRect(0, (i * 24) / 13, 36, 24 / 13 + 0.4);
+        }
+        g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, 16, 13);
+      } else if (k === 'qa') {
+        g.fillStyle = '#8a1538'; g.fillRect(0, 0, 36, 24);
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 11, 24);
+      } else if (k === 'fr') {
+        g.fillStyle = '#0055a4'; g.fillRect(0, 0, 12, 24);
+        g.fillStyle = '#ffffff'; g.fillRect(12, 0, 12, 24);
+        g.fillStyle = '#ef4135'; g.fillRect(24, 0, 12, 24);
+      } else if (k === 'de') {
+        g.fillStyle = '#000000'; g.fillRect(0, 0, 36, 8);
+        g.fillStyle = '#dd0000'; g.fillRect(0, 8, 36, 8);
+        g.fillStyle = '#ffce00'; g.fillRect(0, 16, 36, 8);
+      } else {
+        let h = 0;
+        for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+        g.fillStyle = `hsl(${h % 360}, 65%, 45%)`; g.fillRect(0, 0, 36, 24);
+        g.fillStyle = `hsl(${(h + 120) % 360}, 70%, 52%)`; g.fillRect(0, 8, 36, 8);
+      }
+      return c.toDataURL();
+    }
+
+    /* --- 4. 地球儀の秘密メカニズム②：3D球面座標変換＆表側カリング(frontZ > 0.12)ミニ地球儀 --- */
+    const miniCanvas = document.getElementById('miniGlobeCanvas');
+    const mctx = miniCanvas.getContext('2d');
+    let globeRotLon = 138.2;
+    let globeRotLat = 25.0;
+    let targetGlobeLon = 138.2;
+    let targetGlobeLat = 25.0;
+    let autoSpinMini = true;
+
+    function project3D(latDeg, lonDeg, centerLatDeg, centerLonDeg) {
+      const lat = (latDeg * Math.PI) / 180;
+      const dLon = ((lonDeg - centerLonDeg) * Math.PI) / 180;
+      const cLat = (centerLatDeg * Math.PI) / 180;
+
+      const x0 = Math.cos(lat) * Math.sin(dLon);
+      const y0 = Math.sin(lat);
+      const z0 = Math.cos(lat) * Math.cos(dLon);
+
+      const y = y0 * Math.cos(cLat) - z0 * Math.sin(cLat);
+      const z = y0 * Math.sin(cLat) + z0 * Math.cos(cLat);
+      return { x: x0, y, z };
+    }
+
+    function drawMiniSecretGlobe() {
+      const w = miniCanvas.width;
+      const h = miniCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const r = 74;
+
+      mctx.clearRect(0, 0, w, h);
+
+      // 海のベースグラデーション
+      const ocean = mctx.createRadialGradient(cx - 22, cy - 22, 10, cx, cy, r);
+      ocean.addColorStop(0, '#1e88e5');
+      ocean.addColorStop(0.65, '#0d47a1');
+      ocean.addColorStop(1, '#04122b');
+      mctx.fillStyle = ocean;
+      mctx.beginPath();
+      mctx.arc(cx, cy, r, 0, Math.PI * 2);
+      mctx.fill();
+
+      // Earth.html譲りの階段状UTC帯＆表側カリング (frontZ > 0.12)
+      const stepBands = [
+        { top: 75, bot: 35, shift: -4 },
+        { top: 35, bot: 0, shift: 3 },
+        { top: 0, bot: -35, shift: -3 },
+        { top: -35, bot: -75, shift: 4 }
+      ];
+
+      for (let hour = -12; hour <= 14; hour += 2) {
+        const baseLon = hour * 15;
+        mctx.fillStyle = `hsla(${(hour + 12) * 14}, 75%, 58%, 0.22)`;
+        for (const b of stepBands) {
+          const sLon = baseLon + b.shift - 7;
+          const eLon = baseLon + b.shift + 7;
+          const pts = [
+            project3D(b.top, sLon, globeRotLat, globeRotLon),
+            project3D(b.top, eLon, globeRotLat, globeRotLon),
+            project3D(b.bot, eLon, globeRotLat, globeRotLon),
+            project3D(b.bot, sLon, globeRotLat, globeRotLon)
+          ];
+          if (pts.every(p => p.z > 0.12)) {
+            mctx.beginPath();
+            mctx.moveTo(cx + pts[0].x * r, cy - pts[0].y * r);
+            for (let k = 1; k < pts.length; k++) {
+              mctx.lineTo(cx + pts[k].x * r, cy - pts[k].y * r);
+            }
+            mctx.closePath();
+            mctx.fill();
+          }
+        }
+      }
+
+      // ターゲット国の位置マーカー（表側にあるときだけ発光表示）
+      const tp = project3D(targetGlobeLat, targetGlobeLon, globeRotLat, globeRotLon);
+      if (tp.z > 0.05) {
+        const tx = cx + tp.x * r;
+        const ty = cy - tp.y * r;
+        mctx.fillStyle = 'rgba(255, 213, 79, 0.35)';
+        mctx.beginPath();
+        mctx.arc(tx, ty, 11, 0, Math.PI * 2);
+        mctx.fill();
+
+        mctx.fillStyle = '#ffca28';
+        mctx.beginPath();
+        mctx.arc(tx, ty, 4.5, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      // スムーズ回転
+      if (autoSpinMini) {
+        globeRotLon = (globeRotLon + 0.35) % 360;
+      } else {
+        globeRotLon += (targetGlobeLon - globeRotLon) * 0.12;
+        globeRotLat += (targetGlobeLat - globeRotLat) * 0.12;
+      }
+
+      requestAnimationFrame(drawMiniSecretGlobe);
+    }
+    requestAnimationFrame(drawMiniSecretGlobe);
+
+    /* --- 5. 国連加盟193カ国 完全内蔵データ --- */
     const countryListEl = document.getElementById('countryList');
     const loadStatusEl = document.getElementById('loadStatus');
     const filterInputEl = document.getElementById('countryFilter');
     const newsHeaderEl = document.getElementById('newsHeader');
     const newsListEl = document.getElementById('newsList');
     const badgeEl = document.getElementById('selectedCountryBadge');
-
-    function codeToFlag(code) {
-      if (!code || code.length !== 2) return '🏳️';
-      const upper = code.toUpperCase();
-      return String.fromCodePoint(
-        0x1F1E6 + (upper.charCodeAt(0) - 65),
-        0x1F1E6 + (upper.charCodeAt(1) - 65)
-      );
-    }
 
     const ALL_193_DATA = [
       ['IS','アイスランド','アイスランド','Iceland',64.9,-19.0],
@@ -781,7 +743,7 @@
       wikiTitle: wikiTitle,
       enName: en,
       latlng: [lat, lon],
-      flag: codeToFlag(code),
+      flagDataUrl: createOfflineFlagDataUrl(code),
       temp: null,
       weatherCode: null,
       statusText: navigator.onLine ? '待機中' : 'オフライン'
@@ -789,26 +751,30 @@
 
     let selectedCode = null;
 
-    /* --- 4. 新着ニュース取得（世界のトップニュース＆各国ニュース） --- */
+    function getOfflineCountryNews(c) {
+      return [
+        {
+          title: `${c.jpName}（${c.enName}）のオフライン概要カード`,
+          pubDate: 'オフライン',
+          link: `https://ja.wikipedia.org/wiki/${encodeURIComponent(c.wikiTitle)}`
+        }
+      ];
+    }
+
     function renderNewsArticles(items, container) {
       if (!items || items.length === 0) {
         container.innerHTML = `<span style="color:#90a4ae;">該当する新着ニュースが見つかりませんでした。</span>`;
         return;
       }
-
       container.innerHTML = items.map((item) => {
-        const d = new Date(item.pubDate.replace(' ', 'T') + 'Z');
+        const d = new Date(String(item.pubDate || '').replace(' ', 'T') + 'Z');
         const dateStr = isNaN(d.getTime())
-          ? item.pubDate
+          ? (item.pubDate || 'オフライン')
           : `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-
         return `
           <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="news-article">
             <div class="news-article-title">${item.title}</div>
-            <div class="news-article-meta">
-              <span>🕒 ${dateStr}</span>
-              <span>記事を読む ↗</span>
-            </div>
+            <div class="news-article-meta"><span>🕒 ${dateStr}</span><span>記事を読む ↗</span></div>
           </a>
         `;
       }).join('');
@@ -824,89 +790,62 @@
 
     async function loadWorldTopNews() {
       if (!navigator.onLine) {
-        newsListEl.innerHTML = `<span style="color:#90a4ae;">📴 オフラインのためニュースは取得できません</span>`;
+        renderNewsArticles([{ title: '世界トップニュース（オフライン表示）', pubDate: 'オフライン', link: '#world-top' }], newsListEl);
         return;
       }
       try {
-        // 日本語版の国際・世界トップニュースRSS
-        const worldRss = 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=ja&gl=JP&ceid=JP:ja';
-        const items = await fetchRssNews(worldRss);
-        if (selectedCode === null) {
-          renderNewsArticles(items, newsListEl);
-        }
+        const items = await fetchRssNews('https://news.google.com/rss/headlines/section/topic/WORLD?hl=ja&gl=JP&ceid=JP:ja');
+        if (selectedCode === null) renderNewsArticles(items.slice(0, 1), newsListEl);
       } catch (e) {
         if (selectedCode === null) {
-          newsListEl.innerHTML = `<span style="color:#ef9a9a;">⚠️ ニュースの取得に失敗しました</span>`;
+          renderNewsArticles([{ title: '世界トップニュース（オフライン表示へ切替）', pubDate: 'オフライン', link: '#world-top' }], newsListEl);
         }
       }
     }
 
     async function fetchAndRenderCountryNews(c) {
       const wikiTitle = encodeURIComponent(c.wikiTitle);
-      const newsUrl = `https://ja.wikipedia.org/wiki/${wikiTitle}`;
-      const tourismUrl = `https://ja.wikipedia.org/wiki/${wikiTitle}#観光`;
-      const geographyUrl = `https://ja.wikipedia.org/wiki/${wikiTitle}#地理`;
-
       const [lat, lon] = c.latlng;
       const earthUrl = `Earth.html?country=${encodeURIComponent(c.jpName)}&en=${encodeURIComponent(c.enName)}&code=${encodeURIComponent(c.cca2)}&lat=${lat}&lon=${lon}`;
 
       newsListEl.innerHTML = `
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:5px; margin-bottom:10px;">
-          <a href="${earthUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-globe" style="grid-column: span 2; text-align:center;">
-            🌍 地球儀を開く（Earth.html）
-          </a>
-          <a href="${newsUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-news">
-            📰 Wikipedia概要
-          </a>
-          <a href="${tourismUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-tourism">
-            ✈️ 観光情報
-          </a>
-          <a href="${geographyUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-geo" style="grid-column: span 2;">
-            🗺️ ${c.jpName} の地理（Wikipedia）
-          </a>
+          <a href="${earthUrl}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-globe" style="grid-column: span 2; text-align:center;">🌍 自作3D地球儀を開く（Earth.html）</a>
+          <a href="https://ja.wikipedia.org/wiki/${wikiTitle}" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-news">📰 Wikipedia概要</a>
+          <a href="https://ja.wikipedia.org/wiki/${wikiTitle}#観光" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-tourism">✈️ 観光情報</a>
+          <a href="https://ja.wikipedia.org/wiki/${wikiTitle}#地理" target="_blank" rel="noopener noreferrer" class="wiki-btn wiki-btn-geo" style="grid-column: span 2;">🗺️ ${c.jpName} の地理（Wikipedia）</a>
         </div>
         <div style="color:#80cbc4; font-weight:bold; font-size:11.5px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-          <span>📡 ${c.jpName} の最新ニュース</span>
+          <span>📡 ${c.jpName} の最新ニュース（1件表示）</span>
           <button id="backToWorldNewsBtn" style="background:#15263d; border:1px solid #4fc3f7; color:#81d4fa; border-radius:4px; padding:2px 6px; font-size:10px; cursor:pointer;">世界トップへ戻る</button>
         </div>
-        <div id="liveNewsContainer" style="color:#ffd54f; font-size:11px;">
-          最新ニュースを取得中...
-        </div>
+        <div id="liveNewsContainer" style="color:#ffd54f; font-size:11px;">最新ニュースを取得中...</div>
       `;
 
       document.getElementById('backToWorldNewsBtn').addEventListener('click', () => {
         selectedCode = null;
+        autoSpinMini = true;
+        document.getElementById('globeTargetTitle').textContent = '🛰️ 地球儀スフィア連動（自動回転）';
         badgeEl.textContent = '世界トップ';
-        newsHeaderEl.textContent = '📡 世界の新着ニュース（国を選ぶとその国のニュースを表示）';
-        newsListEl.innerHTML = `<div style="color:#ffd54f; font-size:11px;">世界の新着ニュースを取得中...</div>`;
+        newsHeaderEl.textContent = '📡 世界の新着ニュース（国を選ぶと1カ国ずつ表示）';
         renderCountryList();
         loadWorldTopNews();
       });
 
       const container = document.getElementById('liveNewsContainer');
-
       if (!navigator.onLine) {
-        container.innerHTML = `<span style="color:#90a4ae;">📴 オフラインのため最新ニュースは取得できません</span>`;
+        renderNewsArticles(getOfflineCountryNews(c), container);
         return;
       }
 
       try {
         const cleanName = c.jpName.replace(/（.*?）/g, '');
-        const rssUrl = `https://news.google.com/rss/search?q=${encodeURIComponent(cleanName)}&hl=ja&gl=JP&ceid=JP:ja`;
-        const items = await fetchRssNews(rssUrl);
-
+        const items = await fetchRssNews(`https://news.google.com/rss/search?q=${encodeURIComponent(cleanName)}&hl=ja&gl=JP&ceid=JP:ja`);
         if (selectedCode !== c.cca2) return;
-        renderNewsArticles(items, container);
+        renderNewsArticles(items.slice(0, 1), container);
       } catch (err) {
-        if (selectedCode === c.cca2) {
-          container.innerHTML = `<span style="color:#ef9a9a;">⚠️ ニュースの取得に失敗しました（時間をおいて再試行してください）</span>`;
-        }
+        if (selectedCode === c.cca2) renderNewsArticles(getOfflineCountryNews(c), container);
       }
-    }
-
-    /* --- 5. 193カ国リスト＆天気一括取得 --- */
-    function formatCountryLabel(c) {
-      return `<span class="flag-mark">${c.flag}</span><span>${c.jpName}</span>`;
     }
 
     function weatherCodeToLabel(code) {
@@ -931,12 +870,10 @@
 
       countryListEl.innerHTML = filtered.map((c) => {
         const activeClass = c.cca2 === selectedCode ? 'active' : '';
-        const weatherText = c.temp !== null
-          ? `${weatherCodeToLabel(c.weatherCode)} ${c.temp.toFixed(1)}℃`
-          : c.statusText;
+        const weatherText = c.temp !== null ? `${weatherCodeToLabel(c.weatherCode)} ${c.temp.toFixed(1)}℃` : c.statusText;
         return `
           <div class="country-item ${activeClass}" data-code="${c.cca2}">
-            <span class="country-name">${formatCountryLabel(c)}</span>
+            <span class="country-name"><img src="${c.flagDataUrl}" width="18" height="12" style="border-radius:2px;"><span>${c.jpName}</span></span>
             <span class="country-weather" id="weather-${c.cca2}">${weatherText}</span>
           </div>
         `;
@@ -944,8 +881,7 @@
 
       countryListEl.querySelectorAll('.country-item').forEach((el) => {
         el.addEventListener('click', () => {
-          const code = el.getAttribute('data-code');
-          const target = countries.find((x) => x.cca2 === code);
+          const target = countries.find((x) => x.cca2 === el.getAttribute('data-code'));
           if (target) selectCountry(target);
         });
       });
@@ -954,115 +890,75 @@
     function updateCountryWeatherDOM(c) {
       const el = document.getElementById(`weather-${c.cca2}`);
       if (!el) return;
-      el.textContent = c.temp !== null
-        ? `${weatherCodeToLabel(c.weatherCode)} ${c.temp.toFixed(1)}℃`
-        : c.statusText;
+      el.textContent = c.temp !== null ? `${weatherCodeToLabel(c.weatherCode)} ${c.temp.toFixed(1)}℃` : c.statusText;
     }
 
     async function fetchWeatherForCountry(c) {
-      if (!navigator.onLine) {
-        c.statusText = 'オフライン';
-        return;
-      }
+      if (!navigator.onLine) { c.statusText = 'オフライン'; return; }
       const [lat, lon] = c.latlng;
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`;
-        const res = await fetch(url, { signal: controller.signal });
-        clearTimeout(timer);
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code`);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         c.temp = data.current?.temperature_2m ?? null;
         c.weatherCode = data.current?.weather_code ?? null;
         c.statusText = '完了';
-      } catch (e) {
-        c.statusText = '未取得';
-      }
+      } catch (e) { c.statusText = '未取得'; }
     }
 
     async function selectCountry(c) {
       selectedCode = c.cca2;
-      badgeEl.innerHTML = `${c.flag} ${c.jpName}`;
-      renderCountryList();
+      autoSpinMini = false;
+      targetGlobeLat = c.latlng[0];
+      targetGlobeLon = c.latlng[1];
+      document.getElementById('globeTargetTitle').textContent = `🎯 ${c.jpName} (${c.cca2})`;
+      document.getElementById('globeTargetCoords').textContent = `緯度 ${c.latlng[0]}° / 経度 ${c.latlng[1]}°`;
 
+      badgeEl.innerHTML = `<img src="${c.flagDataUrl}" width="16" height="11" style="vertical-align:middle;margin-right:4px;">${c.jpName}`;
+      renderCountryList();
       if (c.temp === null && navigator.onLine) {
         await fetchWeatherForCountry(c);
         updateCountryWeatherDOM(c);
       }
-
-      const weatherSummary = c.temp !== null
-        ? `${weatherCodeToLabel(c.weatherCode)} / ${c.temp.toFixed(1)}℃`
-        : c.statusText;
-
-      newsHeaderEl.innerHTML = `🔗 ${c.flag} ${c.jpName}（${weatherSummary}）`;
+      const weatherSummary = c.temp !== null ? `${weatherCodeToLabel(c.weatherCode)} / ${c.temp.toFixed(1)}℃` : c.statusText;
+      newsHeaderEl.innerHTML = `🔗 ${c.jpName}（${weatherSummary}）`;
       fetchAndRenderCountryNews(c);
     }
 
     async function init193Countries() {
       renderCountryList();
-
       if (!navigator.onLine) {
         loadStatusEl.textContent = `📴 オフライン：全 ${countries.length} カ国リスト表示中`;
         return;
       }
-
-      // 50カ国ずつまとめて一括取得（高速化＆DOM軽量化）
       const chunkSize = 50;
       let loadedCount = 0;
-
       for (let i = 0; i < countries.length; i += chunkSize) {
-        if (!navigator.onLine) {
-          loadStatusEl.textContent = `📴 通信切断を検知（${loadedCount} / ${countries.length} カ国まで取得済み）`;
-          break;
-        }
+        if (!navigator.onLine) break;
         const chunk = countries.slice(i, i + chunkSize);
         const lats = chunk.map((c) => c.latlng[0]).join(',');
         const lons = chunk.map((c) => c.latlng[1]).join(',');
-
         loadStatusEl.textContent = `天気一括取得中: ${loadedCount + 1}〜${Math.min(i + chunkSize, countries.length)} / ${countries.length} カ国...`;
-
         try {
-          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code`;
-          const res = await fetch(url);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,weather_code`);
           const results = await res.json();
           const list = Array.isArray(results) ? results : [results];
-
           chunk.forEach((c, idx) => {
             const item = list[idx];
             if (item && item.current) {
               c.temp = item.current.temperature_2m ?? null;
               c.weatherCode = item.current.weather_code ?? null;
               c.statusText = '完了';
-            } else {
-              c.statusText = '未取得';
-            }
+            } else { c.statusText = '未取得'; }
             updateCountryWeatherDOM(c);
           });
         } catch (err) {
-          chunk.forEach((c) => {
-            c.statusText = '未取得';
-            updateCountryWeatherDOM(c);
-          });
+          chunk.forEach((c) => { c.statusText = '未取得'; updateCountryWeatherDOM(c); });
         }
         loadedCount += chunk.length;
       }
-
-      if (navigator.onLine) {
-        loadStatusEl.textContent = `✅ 全 ${countries.length} カ国の天気読み込み完了`;
-      }
+      if (navigator.onLine) loadStatusEl.textContent = `✅ 全 ${countries.length} カ国の天気読み込み完了`;
     }
-
-    window.addEventListener('offline', () => {
-      loadStatusEl.textContent = `📴 オフライン（惑星・タイマー・全${countries.length}カ国リスト動作中）`;
-    });
-
-    window.addEventListener('online', () => {
-      loadStatusEl.textContent = `🌐 オンライン復帰：天気・ニュースを更新中...`;
-      init193Countries();
-      if (selectedCode === null) loadWorldTopNews();
-    });
 
     filterInputEl.addEventListener('input', renderCountryList);
     init193Countries();
